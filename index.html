@@ -1,0 +1,539 @@
+html_content = """<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Monitoring Liburan Siswa</title>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --primary-dark: #357ABD;
+            --success: #2ECC71;
+            --bg: #F4F7FA;
+            --card: #FFFFFF;
+            --text: #333333;
+            --muted: #666666;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            overflow: hidden;
+            padding-bottom: 24px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), #67B26F);
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .header p {
+            margin: 6px 0 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 20px 24px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+            border-bottom: 2px solid #EEF2F5;
+            padding-bottom: 6px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 500px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--muted);
+        }
+
+        .form-group input, .form-group select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #D1D9E0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus, textarea:focus {
+            border-color: var(--primary);
+        }
+
+        .date-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #EEF6FF;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .date-bar label {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--primary-dark);
+        }
+
+        .date-bar input[type="date"] {
+            border: 1px solid #B8D4F4;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .progress-container {
+            margin-bottom: 20px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .progress-bar-bg {
+            background: #E9ECEF;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            background: var(--success);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .checklist {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 20px;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border: 1px solid #EEF2F5;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+        }
+
+        .checklist-item:hover {
+            background: #F9FBFD;
+        }
+
+        .checklist-item.completed {
+            background: #F0FFF4;
+            border-color: #C3E6CB;
+        }
+
+        .checklist-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            flex: 1;
+            font-size: 15px;
+        }
+
+        .checklist-label input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--success);
+            cursor: pointer;
+        }
+
+        .checklist-item.completed span {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #E74C3C;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            opacity: 0.7;
+        }
+
+        .delete-btn:hover {
+            opacity: 1;
+            background: #FDEDEC;
+        }
+
+        .add-task-box {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .add-task-box input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #D1D9E0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #D1D9E0;
+            color: var(--muted);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .status-msg {
+            font-size: 12px;
+            color: var(--success);
+            font-weight: 600;
+            margin-top: 8px;
+            text-align: right;
+            height: 16px;
+        }
+
+        /* Pengaturan khusus saat dicetak (Print / PDF) */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .container {
+                box-shadow: none;
+                max-width: 100%;
+            }
+            .add-task-box, .delete-btn, .actions, .status-msg {
+                display: none !important;
+            }
+            .header {
+                background: none !important;
+                color: black !important;
+                border-bottom: 2px solid black;
+                padding: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Buku Monitoring Liburan</h1>
+        <p>Pantau kegiatan positif siswa selama masa liburan sekolah</p>
+    </div>
+
+    <div class="content">
+        <!-- Identitas Siswa -->
+        <div class="section-title">Identitas Siswa</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="studentName">Nama Lengkap Anak</label>
+                <input type="text" id="studentName" placeholder="Contoh: Ahmad Budi Santoso">
+            </div>
+            <div class="form-group">
+                <label for="studentClass">Kelas</label>
+                <input type="text" id="studentClass" placeholder="Contoh: 4A">
+            </div>
+        </div>
+
+        <!-- Pilih Tanggal -->
+        <div class="date-bar">
+            <label for="activityDate">📅 Pilih Tanggal Kegiatan:</label>
+            <input type="date" id="activityDate">
+        </div>
+
+        <!-- Progres Bar -->
+        <div class="progress-container">
+            <div class="progress-header">
+                <span>Pencapaian Hari Ini</span>
+                <span id="progressText">0% (0/0)</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+        </div>
+
+        <!-- Daftar Ceklis -->
+        <div class="section-title">Daftar Kegiatan Liburan</div>
+        <ul class="checklist" id="checklist"></ul>
+
+        <!-- Tambah Kegiatan Baru -->
+        <div class="add-task-box">
+            <input type="text" id="newTaskInput" placeholder="Tambah kegiatan lain...">
+            <button class="btn btn-primary" onclick="addTask()">+ Tambah</button>
+        </div>
+
+        <!-- Catatan Orang Tua -->
+        <div class="section-title">Catatan / Refleksi Orang Tua</div>
+        <textarea id="parentNote" rows="3" placeholder="Tuliskan catatan perkembangan, cerita seru anak, atau paraf orang tua di sini..."></textarea>
+
+        <div class="status-msg" id="statusMsg"></div>
+
+        <!-- Tombol Aksi -->
+        <div class="actions">
+            <button class="btn btn-outline" onclick="resetToday()">Reset Ceklis Hari Ini</button>
+            <button class="btn btn-success" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Daftar kegiatan bawaan (bisa diubah sesuai kebutuhan sekolah)
+    const defaultTasks = [
+        "Bangun pagi dan merapikan tempat tidur",
+        "Melaksanakan ibadah harian dengan tertib",
+        "Melaksanakan sholat dhuha",
+        "Mandi dan menjaga kebersihan diri",
+        "Sarapan dan makan makanan bergizi",
+        "Murojaah hafalan",
+        "Berolahraga atau bermain aktif di luar rumah",
+        "Membantu pekerjaan rumah orang tua",
+        "Membatasi waktu bermain HP / TV (maks. 2 jam)",
+        "Tidur malam tepat waktu"
+    ];
+
+    const studentNameInput = document.getElementById('studentName');
+    const studentClassInput = document.getElementById('studentClass');
+    const activityDateInput = document.getElementById('activityDate');
+    const checklistEl = document.getElementById('checklist');
+    const parentNoteInput = document.getElementById('parentNote');
+    const statusMsg = document.getElementById('statusMsg');
+
+    // Set tanggal hari ini secara default
+    const today = new Date().toISOString().split('T')[0];
+    activityDateInput.value = today;
+
+    let appData = JSON.parse(localStorage.getItem('monitoringLiburanData_v2')) || {
+        studentName: '',
+        studentClass: '',
+        tasks: defaultTasks,
+        records: {} // Menyimpan data ceklis & catatan per tanggal
+    };
+
+    function showSavedStatus() {
+        statusMsg.textContent = "✓ Tersimpan otomatis";
+        setTimeout(() => { statusMsg.textContent = ""; }, 1500);
+    }
+
+    function saveData() {
+        appData.studentName = studentNameInput.value;
+        appData.studentClass = studentClassInput.value;
+        
+        const date = activityDateInput.value;
+        if (!appData.records[date]) {
+            appData.records[date] = { checked: [], note: '' };
+        }
+        appData.records[date].note = parentNoteInput.value;
+
+        localStorage.setItem('monitoringLiburanData_v2', JSON.stringify(appData));
+        showSavedStatus();
+    }
+
+    function renderChecklist() {
+        const date = activityDateInput.value;
+        if (!appData.records[date]) {
+            appData.records[date] = { checked: [], note: '' };
+        }
+        const record = appData.records[date];
+
+        studentNameInput.value = appData.studentName || '';
+        studentClassInput.value = appData.studentClass || '';
+        parentNoteInput.value = record.note || '';
+
+        checklistEl.innerHTML = '';
+        let completedCount = 0;
+
+        appData.tasks.forEach((task, index) => {
+            const isChecked = record.checked.includes(task);
+            if (isChecked) completedCount++;
+
+            const li = document.createElement('li');
+            li.className = `checklist-item ${isChecked ? 'completed' : ''}`;
+
+            const label = document.createElement('label');
+            label.className = 'checklist-label';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = isChecked;
+            checkbox.onchange = () => toggleTask(task);
+
+            const span = document.createElement('span');
+            span.textContent = task;
+
+            label.appendChild(checkbox);
+            label.appendChild(span);
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'delete-btn';
+            delBtn.title = 'Hapus kegiatan';
+            delBtn.innerHTML = '&times;';
+            delBtn.onclick = () => deleteTask(index);
+
+            li.appendChild(label);
+            li.appendChild(delBtn);
+            checklistEl.appendChild(li);
+        });
+
+        updateProgress(completedCount, appData.tasks.length);
+    }
+
+    function toggleTask(task) {
+        const date = activityDateInput.value;
+        const checkedList = appData.records[date].checked;
+        const idx = checkedList.indexOf(task);
+
+        if (idx > -1) {
+            checkedList.splice(idx, 1);
+        } else {
+            checkedList.push(task);
+        }
+        saveData();
+        renderChecklist();
+    }
+
+    function addTask() {
+        const input = document.getElementById('newTaskInput');
+        const newTask = input.value.trim();
+        if (newTask && !appData.tasks.includes(newTask)) {
+            appData.tasks.push(newTask);
+            input.value = '';
+            saveData();
+            renderChecklist();
+        }
+    }
+
+    function deleteTask(index) {
+        if (confirm('Hapus kegiatan ini dari daftar?')) {
+            const removedTask = appData.tasks.splice(index, 1)[0];
+            // Hapus juga dari status ceklis jika ada
+            Object.keys(appData.records).forEach(date => {
+                appData.records[date].checked = appData.records[date].checked.filter(t => t !== removedTask);
+            });
+            saveData();
+            renderChecklist();
+        }
+    }
+
+    function resetToday() {
+        const date = activityDateInput.value;
+        if (confirm(`Yakin ingin mengosongkan semua ceklis untuk tanggal ${date}?`)) {
+            appData.records[date] = { checked: [], note: '' };
+            saveData();
+            renderChecklist();
+        }
+    }
+
+    function updateProgress(completed, total) {
+        const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+        document.getElementById('progressBar').style.width = `${percentage}%`;
+        document.getElementById('progressText').textContent = `${percentage}% (${completed}/${total})`;
+    }
+
+    // Event Listeners
+    studentNameInput.addEventListener('input', saveData);
+    studentClassInput.addEventListener('input', saveData);
+    parentNoteInput.addEventListener('input', saveData);
+    activityDateInput.addEventListener('change', renderChecklist);
+    document.getElementById('newTaskInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTask();
+    });
+
+    // Inisialisasi tampilan awal
+    renderChecklist();
+</script>
+
+</body>
+</html>
+"""
+
+with open("buku-monitoring-liburan-v2.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("File buku-monitoring-liburan-v2.html berhasil dibuat.")
