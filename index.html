@@ -111,12 +111,15 @@
       <h2 class="section-title" id="studentTitle">Identitas Siswa</h2>
       <div class="form-grid">
         <div class="form-group">
-          <label for="studentName">Nama Lengkap Anak</label>
-          <input type="text" id="studentName" autocomplete="name" placeholder="Contoh: Ahmad Budi Santoso" maxlength="120">
+          <label for="studentName">Pilih Nama Anak</label>
+          <select id="studentName" required>
+            <option value="">— Pilih nama anak —</option>
+          </select>
+          <p class="section-description" id="studentRosterNote" style="margin:7px 0 0">Pilih nama anak yang sesuai dari daftar siswa.</p>
         </div>
         <div class="form-group">
           <label for="studentClass">Kelas</label>
-          <input type="text" id="studentClass" placeholder="Contoh: VII A" maxlength="40">
+          <input type="text" id="studentClass" value="VIII B" readonly aria-readonly="true">
         </div>
       </div>
 
@@ -218,8 +221,41 @@
     'Membatasi waktu bermain HP / TV (maks. 2 jam)',
     'Tidur malam tepat waktu'
   ];
+  const FIXED_CLASS = 'VIII B';
+  // Daftar pilihan orang tua. Nomor identitas siswa tidak ditampilkan di halaman publik.
+  const STUDENT_ROSTER = [
+    { id: 'student-01', name: 'Ahmad Al Fadhlikal Azhim Khairi Andrian' },
+    { id: 'student-02', name: 'Alfath Syehmi Sanjaya' },
+    { id: 'student-03', name: 'ANAYA IRBI GHASSANI' },
+    { id: 'student-04', name: 'Arsyita Kamea Hidayat' },
+    { id: 'student-05', name: 'Athallah pradiva triantama' },
+    { id: 'student-06', name: 'Avika Kanaya Poetri' },
+    { id: 'student-07', name: 'Bilqis Aulya Rahman' },
+    { id: 'student-08', name: 'Chayra Mazea Putri Juhara' },
+    { id: 'student-09', name: 'DAFFA WIRA YUDHA' },
+    { id: 'student-10', name: 'Deris Faris Ar Rasyid' },
+    { id: 'student-11', name: 'Devina Try Aryani' },
+    { id: 'student-12', name: 'Faizal Maulana Aljanuar' },
+    { id: 'student-13', name: 'Fikri Arziki' },
+    { id: 'student-14', name: 'Galang Al Hasby' },
+    { id: 'student-15', name: 'JUNA ALVARO HERMAWAN' },
+    { id: 'student-16', name: 'Leandra Zaila Taryn Hermawan' },
+    { id: 'student-17', name: 'M Azka Alvaro Zeron' },
+    { id: 'student-18', name: 'M FAQIH ALFADILLAH' },
+    { id: 'student-19', name: 'Muhammad Abiyyu Lamani Rohman' },
+    { id: 'student-20', name: 'MUHAMMAD AUFAR BAEHAQI' },
+    { id: 'student-21', name: 'Queisha Anya Arasy' },
+    { id: 'student-22', name: 'Radithya Respati Bhasori' },
+    { id: 'student-23', name: 'Revalina Cahaya Putri Wily' },
+    { id: 'student-24', name: 'REZQIYA ALYA SHAKEENA' },
+    { id: 'student-25', name: 'Runia Almaira Munar' },
+    { id: 'student-26', name: 'Shopia Putri Andriana' }
+  ];
   const PARENT_SESSION_KEY = 'monitoringLiburan_parentSession_v1';
   const LOCAL_DRAFT_KEY = 'monitoringLiburan_localDraft_v3';
+  const PARENT_SESSIONS_KEY = 'monitoringLiburan_parentSessions_v2';
+  const LOCAL_DRAFTS_KEY = 'monitoringLiburan_localDrafts_v4';
+  const ACTIVE_STUDENT_KEY = 'monitoringLiburan_activeStudent_v1';
   const isConfigured = typeof SUPABASE_URL === 'string' && typeof SUPABASE_ANON_KEY === 'string'
     && SUPABASE_URL.startsWith('https://')
     && !SUPABASE_URL.includes('ISI_SUPABASE')
@@ -240,7 +276,61 @@
   let saveTimer = null;
   let teacherReports = [];
   let parentSession = null;
-  let cloudLoadComplete = false;
+  let activeStudentCode = '';
+  let localDrafts = loadStoredMap(LOCAL_DRAFTS_KEY);
+  let parentSessions = loadStoredMap(PARENT_SESSIONS_KEY);
+
+  function loadStoredMap(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function getStudentById(id) {
+    return STUDENT_ROSTER.find(student => student.id === id) || null;
+  }
+
+  function populateParentStudentOptions() {
+    STUDENT_ROSTER.forEach(student => {
+      const option = document.createElement('option');
+      option.value = student.id;
+      option.textContent = student.name;
+      studentNameInput.appendChild(option);
+    });
+  }
+
+  function migrateLegacyParentData() {
+    // Pindahkan draft/session lama ke ruang masing-masing siswa bila nama cocok.
+    try {
+      const oldDraft = JSON.parse(localStorage.getItem(LOCAL_DRAFT_KEY) || 'null');
+      const oldSession = JSON.parse(localStorage.getItem(PARENT_SESSION_KEY) || 'null');
+      const student = oldDraft && STUDENT_ROSTER.find(item => item.name === oldDraft.studentName);
+      if (student && oldDraft.records && !localDrafts[student.id]) {
+        localDrafts[student.id] = {
+          ...blankData(), ...oldDraft,
+          studentName: student.name,
+          studentClass: FIXED_CLASS,
+          tasks: Array.isArray(oldDraft.tasks) ? oldDraft.tasks : [...DEFAULT_TASKS],
+          records: oldDraft.records
+        };
+      }
+      if (student && oldSession && oldSession.id && oldSession.key && !parentSessions[student.id]) {
+        parentSessions[student.id] = oldSession;
+      }
+      localStorage.setItem(LOCAL_DRAFTS_KEY, JSON.stringify(localDrafts));
+      localStorage.setItem(PARENT_SESSIONS_KEY, JSON.stringify(parentSessions));
+    } catch (error) {
+      console.warn('Migrasi draft lama dilewati:', error);
+    }
+  }
+
+  function saveParentSessions() {
+    try { localStorage.setItem(PARENT_SESSIONS_KEY, JSON.stringify(parentSessions)); }
+    catch (error) { console.warn('Sesi orang tua tidak dapat disimpan:', error); }
+  }
 
   function localDateString(date = new Date()) {
     const year = date.getFullYear();
@@ -253,22 +343,22 @@
     return { studentName: '', studentClass: '', tasks: [...DEFAULT_TASKS], records: {} };
   }
 
-  function loadLocalDraft() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(LOCAL_DRAFT_KEY) || 'null');
-      if (saved && Array.isArray(saved.tasks) && saved.records && typeof saved.records === 'object') {
-        return { ...blankData(), ...saved, tasks: saved.tasks, records: saved.records };
-      }
-      // Migrare sederhana dari versi aplikasi sebelumnya.
-      const old = JSON.parse(localStorage.getItem('monitoringLiburanData_v2') || 'null');
-      if (old && old.records) return { ...blankData(), ...old };
-    } catch (error) {
-      console.warn('Draft lokal tidak dapat dibaca:', error);
+  function loadLocalDraftForStudent(student) {
+    const saved = localDrafts[student.id];
+    if (saved && Array.isArray(saved.tasks) && saved.records && typeof saved.records === 'object') {
+      return {
+        ...blankData(), ...saved,
+        studentName: student.name,
+        studentClass: FIXED_CLASS,
+        tasks: saved.tasks,
+        records: saved.records
+      };
     }
-    return blankData();
+    return { ...blankData(), studentName: student.name, studentClass: FIXED_CLASS };
   }
 
-  let appData = loadLocalDraft();
+  let appData = blankData();
+  migrateLegacyParentData();
   activityDateInput.value = localDateString();
 
   function showStatus(message, type = '') {
@@ -291,10 +381,21 @@
   }
 
   function renderChecklist() {
+    const selectedStudent = getStudentById(activeStudentCode);
     const date = activityDateInput.value || localDateString();
     const record = ensureRecord(date);
-    studentNameInput.value = appData.studentName || '';
-    studentClassInput.value = appData.studentClass || '';
+    studentNameInput.value = activeStudentCode || '';
+    studentClassInput.value = FIXED_CLASS;
+    $('studentRosterNote').textContent = selectedStudent
+      ? `Siswa terpilih: ${selectedStudent.name}`
+      : 'Pilih nama anak yang sesuai dari daftar siswa.';
+    const parentControlsEnabled = !!selectedStudent;
+    activityDateInput.disabled = !parentControlsEnabled;
+    parentNoteInput.disabled = !parentControlsEnabled;
+    $('newTaskInput').disabled = !parentControlsEnabled;
+    $('addTaskButton').disabled = !parentControlsEnabled;
+    $('resetButton').disabled = !parentControlsEnabled;
+    saveButton.disabled = !parentControlsEnabled;
     parentNoteInput.value = record.note || '';
     checklistEl.innerHTML = '';
     let completedCount = 0;
@@ -309,6 +410,7 @@
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = isChecked;
+      checkbox.disabled = !parentControlsEnabled;
       checkbox.addEventListener('change', () => toggleTask(task));
       const span = document.createElement('span');
       span.className = 'task-text';
@@ -317,6 +419,7 @@
       const deleteButton = document.createElement('button');
       deleteButton.className = 'delete-btn';
       deleteButton.type = 'button';
+      deleteButton.disabled = !parentControlsEnabled;
       deleteButton.title = 'Hapus kegiatan';
       deleteButton.setAttribute('aria-label', `Hapus ${task}`);
       deleteButton.textContent = '×';
@@ -334,27 +437,36 @@
   }
 
   function updateDataFromInputs() {
-    appData.studentName = studentNameInput.value.trim();
-    appData.studentClass = studentClassInput.value.trim();
+    const student = getStudentById(activeStudentCode);
+    if (!student) return;
+    appData.studentName = student.name;
+    appData.studentClass = FIXED_CLASS;
     const date = activityDateInput.value || localDateString();
     ensureRecord(date).note = parentNoteInput.value;
     saveLocalDraft();
   }
 
   function saveLocalDraft() {
+    if (!activeStudentCode) return;
     try {
-      localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(appData));
+      localDrafts[activeStudentCode] = {
+        ...appData,
+        studentName: getStudentById(activeStudentCode)?.name || appData.studentName,
+        studentClass: FIXED_CLASS
+      };
+      localStorage.setItem(LOCAL_DRAFTS_KEY, JSON.stringify(localDrafts));
     } catch (error) {
       console.warn('Tidak dapat menyimpan draft pada perangkat:', error);
     }
   }
 
-  function getParentSession() {
-    try {
-      return JSON.parse(localStorage.getItem(PARENT_SESSION_KEY) || 'null');
-    } catch (_) {
-      return null;
+  function ensureParentSession(student) {
+    if (!parentSessions[student.id] || !parentSessions[student.id].id || !parentSessions[student.id].key) {
+      parentSessions[student.id] = { id: createUuid(), key: createAccessKey() };
+      saveParentSessions();
     }
+    parentSession = parentSessions[student.id];
+    return parentSession;
   }
 
   function createUuid() {
@@ -378,17 +490,18 @@
       showStatus('Draft tersimpan di perangkat. Hubungkan Supabase agar laporan tersimpan online.', 'warning');
       return false;
     }
-    if (!appData.studentName || !appData.studentClass) {
-      showStatus('Isi nama lengkap anak dan kelas terlebih dahulu.', 'warning');
+    const selectedStudent = getStudentById(activeStudentCode);
+    if (!selectedStudent) {
+      showStatus('Pilih nama anak dari daftar terlebih dahulu.', 'warning');
       return false;
     }
+    appData.studentName = selectedStudent.name;
+    appData.studentClass = FIXED_CLASS;
 
     saveButton.disabled = true;
     saveButton.textContent = 'Menyimpan...';
     try {
-      if (!parentSession || !parentSession.id || !parentSession.key) {
-        parentSession = { id: createUuid(), key: createAccessKey() };
-      }
+      ensureParentSession(selectedStudent);
       const { error } = await supabase.rpc('save_parent_report', {
         p_report_id: parentSession.id,
         p_access_key: parentSession.key,
@@ -398,7 +511,6 @@
         p_records: appData.records
       });
       if (error) throw error;
-      localStorage.setItem(PARENT_SESSION_KEY, JSON.stringify(parentSession));
       saveLocalDraft();
       showStatus(`✓ Laporan berhasil disimpan online (${new Date().toLocaleTimeString('id-ID')}).`);
       return true;
@@ -413,11 +525,11 @@
   }
 
   function queueCloudSave() {
-    updateDataFromInputs();
-    if (!appData.studentName || !appData.studentClass) {
-      showStatus('Draft tersimpan di perangkat. Isi nama dan kelas untuk menyimpan online.', 'warning');
+    if (!activeStudentCode) {
+      showStatus('Pilih nama anak dari daftar sebelum mengisi kegiatan.', 'warning');
       return;
     }
+    updateDataFromInputs();
     if (!supabase) {
       showStatus('Draft tersimpan di perangkat. Supabase belum dikonfigurasi.', 'warning');
       return;
@@ -427,18 +539,18 @@
     saveTimer = setTimeout(saveToSupabase, 900);
   }
 
-  async function loadParentReport() {
+  async function loadParentReport(student) {
     if (!supabase) {
-      $('connectionNotice').textContent = 'Supabase belum terhubung. Aplikasi saat ini hanya menyimpan draft pada perangkat ini. Isi URL project dan anon key Supabase di bagian konfigurasi file index.html, lalu jalankan kembali aplikasi.';
+      $('connectionNotice').textContent = 'Supabase belum terhubung. Draft hanya disimpan pada perangkat ini. Periksa URL project dan Publishable Key pada konfigurasi index.html.';
       $('connectionNotice').classList.remove('hidden');
       renderChecklist();
       return;
     }
-
-    parentSession = getParentSession();
+    $('connectionNotice').classList.add('hidden');
+    parentSession = parentSessions[student.id] || null;
     if (!parentSession || !parentSession.id || !parentSession.key) {
       renderChecklist();
-      cloudLoadComplete = true;
+      showStatus('Silakan isi kegiatan untuk ' + student.name + '.');
       return;
     }
     try {
@@ -448,23 +560,49 @@
       });
       if (error) throw error;
       if (data) {
+        // Pastikan sesi lokal tidak dipakai untuk membuka identitas siswa yang berbeda.
+        if (data.student_name !== student.name || data.student_class !== FIXED_CLASS) {
+          throw new Error('Data sesi tidak cocok dengan nama siswa yang dipilih. Pilih ulang nama siswa atau hubungi guru.');
+        }
         appData = {
-          studentName: data.student_name || '',
-          studentClass: data.student_class || '',
+          studentName: student.name,
+          studentClass: FIXED_CLASS,
           tasks: Array.isArray(data.tasks) ? data.tasks : [...DEFAULT_TASKS],
           records: data.records && typeof data.records === 'object' ? data.records : {}
         };
         saveLocalDraft();
+        showStatus('Laporan sebelumnya berhasil dimuat.');
       }
     } catch (error) {
       console.error('Gagal memuat laporan orang tua:', error);
-      showStatus('Laporan online belum dapat dimuat. Draft di perangkat tetap ditampilkan.', 'warning');
+      showStatus('Laporan online belum dapat dimuat: ' + (error.message || 'Periksa koneksi Supabase.'), 'warning');
     }
-    cloudLoadComplete = true;
     renderChecklist();
   }
 
+  async function activateStudent(studentId) {
+    const student = getStudentById(studentId);
+    if (!student || studentId === activeStudentCode) return;
+
+    clearTimeout(saveTimer);
+    // Simpan catatan siswa yang sedang aktif sebelum berpindah pilihan.
+    if (activeStudentCode) {
+      updateDataFromInputs();
+      if (supabase && appData.studentName) {
+        await saveToSupabase();
+      }
+    }
+
+    activeStudentCode = student.id;
+    localStorage.setItem(ACTIVE_STUDENT_KEY, student.id);
+    parentSession = parentSessions[student.id] || null;
+    appData = loadLocalDraftForStudent(student);
+    renderChecklist();
+    await loadParentReport(student);
+  }
+
   function toggleTask(task) {
+    if (!activeStudentCode) return;
     const record = ensureRecord(activityDateInput.value);
     const index = record.checked.indexOf(task);
     if (index >= 0) record.checked.splice(index, 1);
@@ -474,6 +612,7 @@
   }
 
   function addTask() {
+    if (!activeStudentCode) return;
     const input = $('newTaskInput');
     const task = input.value.trim();
     if (!task) return;
@@ -488,6 +627,7 @@
   }
 
   function deleteTask(index) {
+    if (!activeStudentCode) return;
     const task = appData.tasks[index];
     if (!task || !confirm(`Hapus kegiatan “${task}” dari daftar?`)) return;
     appData.tasks.splice(index, 1);
@@ -499,6 +639,7 @@
   }
 
   function resetToday() {
+    if (!activeStudentCode) return;
     const date = activityDateInput.value;
     if (!confirm(`Kosongkan semua ceklis dan catatan untuk tanggal ${date}?`)) return;
     appData.records[date] = { checked: [], note: '' };
@@ -584,6 +725,7 @@
       const { data, error } = await supabase
         .from('student_reports')
         .select('id, student_name, student_class, tasks, records, updated_at')
+        .eq('student_class', FIXED_CLASS)
         .order('student_name', { ascending: true });
       if (error) throw error;
       teacherReports = data || [];
@@ -702,45 +844,178 @@
     }
     const reports = getSelectedReports();
     if (!reports.length) return;
-    const rows = collectDailyRows(reports);
-    if (!rows.length) return;
+
+    const dailyRows = collectDailyRows(reports);
+    if (!dailyRows.length) return;
+
     const name = reports[0].student_name || 'Siswa';
     const studentClass = reports[0].student_class || '-';
-    const totalCompleted = rows.reduce((sum, row) => sum + row.completed, 0);
-    const totalTasks = rows.reduce((sum, row) => sum + row.total, 0);
-    const average = Math.round(rows.reduce((sum, row) => sum + row.percent, 0) / rows.length);
-    const latestDate = rows[rows.length - 1].date;
 
-    const summaryData = [
-      ['LAPORAN MONITORING LIBURAN SISWA'],
+    // Gabungkan seluruh nama kegiatan agar kegiatan yang pernah ditambahkan orang tua
+    // tetap muncul pada lembar monitoring.
+    const allTasks = [];
+    const dailyState = new Map();
+    reports.forEach(report => {
+      const tasks = Array.isArray(report.tasks) ? report.tasks : [];
+      tasks.forEach(task => {
+        if (typeof task === 'string' && task.trim() && !allTasks.includes(task)) {
+          allTasks.push(task);
+        }
+      });
+
+      const records = report.records && typeof report.records === 'object' ? report.records : {};
+      Object.entries(records).forEach(([date, record]) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+        const current = dailyState.get(date);
+        const updatedAt = report.updated_at || '';
+        if (!current || String(updatedAt) >= String(current.updatedAt)) {
+          dailyState.set(date, {
+            checked: new Set(Array.isArray(record.checked) ? record.checked : []),
+            note: typeof record.note === 'string' ? record.note : '',
+            updatedAt
+          });
+        }
+      });
+    });
+
+    if (!allTasks.length) {
+      showTeacherStatus('Daftar kegiatan siswa belum tersedia pada laporan ini.', 'warning');
+      return;
+    }
+
+    const recordedDates = [...dailyState.keys()].sort();
+    if (!recordedDates.length) return;
+
+    const addDays = (isoDate, amount) => {
+      const [year, month, day] = isoDate.split('-').map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day + amount));
+      return date.toISOString().slice(0, 10);
+    };
+    const displayDate = isoDate => {
+      const [year, month, day] = isoDate.split('-');
+      return `${day}/${month}/${year}`;
+    };
+
+    // Buat kolom semua tanggal secara berurutan, lalu tambahkan satu tanggal
+    // setelah tanggal laporan terakhir untuk kegiatan berikutnya.
+    const firstDate = recordedDates[0];
+    const lastDate = recordedDates[recordedDates.length - 1];
+    const nextDate = addDays(lastDate, 1);
+    const dateColumns = [];
+    let cursor = firstDate;
+    while (cursor <= nextDate && dateColumns.length < 400) {
+      dateColumns.push(cursor);
+      cursor = addDays(cursor, 1);
+    }
+    if (dateColumns[dateColumns.length - 1] !== nextDate) {
+      dateColumns.push(nextDate);
+    }
+
+    const workbook = XLSX.utils.book_new();
+    const lastColumn = dateColumns.length + 1;
+    const matrixData = [
+      ['LAPORAN MONITORING KEGIATAN LIBURAN SISWA'],
       [],
       ['Nama Siswa', name],
       ['Kelas', studentClass],
-      ['Jumlah Hari Tercatat', rows.length],
-      ['Rata-rata Pencapaian', `${average}%`],
-      ['Total Kegiatan Selesai', totalCompleted],
-      ['Total Target Kegiatan', totalTasks],
-      ['Tanggal Terakhir Tercatat', latestDate],
       [],
-      ['Catatan: Persentase harian dihitung dari jumlah kegiatan selesai dibandingkan jumlah kegiatan pada laporan.']
+      ['No.', 'Kegiatan Siswa', ...dateColumns.map(displayDate)],
+      ...allTasks.map((task, index) => [
+        index + 1,
+        task,
+        ...dateColumns.map(date => {
+          const day = dailyState.get(date);
+          return day && day.checked.has(task) ? '✓' : '';
+        })
+      ])
     ];
-    const detailData = [
-      ['Nama Siswa', 'Kelas', 'Tanggal', 'Kegiatan Selesai', 'Total Kegiatan', 'Pencapaian (%)', 'Daftar Kegiatan Selesai', 'Catatan Orang Tua'],
-      ...rows.map(row => [name, studentClass, row.date, row.completed, row.total, row.percent, row.completedTasks.join('; '), row.note])
+
+    // Tambahkan rekap jumlah ceklis dan persentase di bagian bawah tabel.
+    const countRow = ['', 'Jumlah Kegiatan Dilakukan'];
+    const percentRow = ['', 'Pencapaian Harian'];
+    dateColumns.forEach(date => {
+      const day = dailyState.get(date);
+      const done = day ? allTasks.filter(task => day.checked.has(task)).length : 0;
+      countRow.push(day ? done : '');
+      percentRow.push(day ? `${Math.round(done / allTasks.length * 100)}%` : '');
+    });
+    matrixData.push([], countRow, percentRow);
+
+    const monitoringSheet = XLSX.utils.aoa_to_sheet(matrixData);
+    monitoringSheet['!cols'] = [
+      { wch: 6 },
+      { wch: 43 },
+      ...dateColumns.map(() => ({ wch: 13 }))
     ];
-    const workbook = XLSX.utils.book_new();
+    monitoringSheet['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }
+    ];
+    monitoringSheet['!rows'] = [
+      { hpt: 25 }, {}, { hpt: 20 }, { hpt: 20 }, {}, { hpt: 30 }
+    ];
+    const lastTaskRow = 5 + allTasks.length;
+    monitoringSheet['!autofilter'] = {
+      ref: XLSX.utils.encode_range({
+        s: { r: 5, c: 0 },
+        e: { r: lastTaskRow, c: lastColumn }
+      })
+    };
+    XLSX.utils.book_append_sheet(workbook, monitoringSheet, 'Monitoring Kegiatan');
+
+    // Lembar kedua menyimpan rincian tanggal dan catatan orang tua.
+    const notesData = [
+      ['CATATAN HARIAN MONITORING LIBURAN'],
+      [],
+      ['Tanggal', 'Kegiatan Selesai', 'Total Kegiatan', 'Pencapaian', 'Daftar Kegiatan Selesai', 'Catatan Orang Tua'],
+      ...dailyRows.map(row => [
+        displayDate(row.date),
+        row.completed,
+        row.total,
+        `${row.percent}%`,
+        row.completedTasks.join('; ') || '-',
+        row.note || '-'
+      ])
+    ];
+    const notesSheet = XLSX.utils.aoa_to_sheet(notesData);
+    notesSheet['!cols'] = [
+      { wch: 15 }, { wch: 18 }, { wch: 17 }, { wch: 14 }, { wch: 65 }, { wch: 55 }
+    ];
+    notesSheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+    notesSheet['!autofilter'] = {
+      ref: XLSX.utils.encode_range({
+        s: { r: 2, c: 0 },
+        e: { r: 2 + dailyRows.length, c: 5 }
+      })
+    };
+    XLSX.utils.book_append_sheet(workbook, notesSheet, 'Catatan Harian');
+
+    // Lembar ringkasan sebagai halaman pembuka.
+    const totalDone = dailyRows.reduce((sum, row) => sum + row.completed, 0);
+    const average = Math.round(dailyRows.reduce((sum, row) => sum + row.percent, 0) / dailyRows.length);
+    const summaryData = [
+      ['RINGKASAN MONITORING LIBURAN SISWA'],
+      [],
+      ['Nama Siswa', name],
+      ['Kelas', studentClass],
+      ['Jumlah Hari Tercatat', dailyRows.length],
+      ['Jumlah Jenis Kegiatan', allTasks.length],
+      ['Total Kegiatan Selesai', totalDone],
+      ['Rata-rata Pencapaian Harian', `${average}%`],
+      ['Tanggal Terakhir Tercatat', displayDate(lastDate)],
+      ['Kolom Tanggal Berikutnya', displayDate(nextDate)],
+      [],
+      ['Keterangan', 'Tanda ✓ berarti kegiatan telah dilakukan pada tanggal tersebut. Kolom tanggal paling kanan disediakan untuk kegiatan selanjutnya.']
+    ];
     const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
-    summarySheet['!cols'] = [{ wch: 29 }, { wch: 60 }];
-    const detailSheet = XLSX.utils.aoa_to_sheet(detailData);
-    detailSheet['!cols'] = [
-      { wch: 27 }, { wch: 14 }, { wch: 15 }, { wch: 18 },
-      { wch: 17 }, { wch: 17 }, { wch: 65 }, { wch: 55 }
-    ];
+    summarySheet['!cols'] = [{ wch: 31 }, { wch: 90 }];
+    summarySheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
     XLSX.utils.book_append_sheet(workbook, summarySheet, 'Ringkasan');
-    XLSX.utils.book_append_sheet(workbook, detailSheet, 'Detail Harian');
+
+    // Urutan tab: lembar monitoring ditampilkan pertama saat file dibuka.
+    workbook.SheetNames = ['Monitoring Kegiatan', 'Catatan Harian', 'Ringkasan'];
     const safeName = name.replace(/[\\/:*?"<>|]/g, '_').trim().replace(/\s+/g, '_') || 'Siswa';
     XLSX.writeFile(workbook, `Laporan_Monitoring_${safeName}.xlsx`);
-    showTeacherStatus(`File Excel untuk ${name} berhasil dibuat.`);
+    showTeacherStatus(`File Excel monitoring untuk ${name} berhasil dibuat.`);
   }
 
   async function teacherLogout() {
@@ -755,8 +1030,9 @@
     showTeacherStatus('');
   }
 
-  // Perubahan formulir disimpan otomatis. Tombol Simpan Laporan dapat digunakan untuk menyimpan langsung.
-  [studentNameInput, studentClassInput, parentNoteInput].forEach(input => input.addEventListener('input', queueCloudSave));
+  // Orang tua memilih satu dari 26 nama terdaftar; kelas selalu VIII B.
+  studentNameInput.addEventListener('change', () => activateStudent(studentNameInput.value));
+  [parentNoteInput].forEach(input => input.addEventListener('input', queueCloudSave));
   activityDateInput.addEventListener('change', () => {
     renderChecklist();
     queueCloudSave();
@@ -777,8 +1053,19 @@
   $('refreshReportsButton').addEventListener('click', loadTeacherReports);
   $('teacherLogoutButton').addEventListener('click', teacherLogout);
 
+  populateParentStudentOptions();
   renderChecklist();
-  loadParentReport().then(() => checkExistingTeacherSession());
+  const previousStudent = localStorage.getItem(ACTIVE_STUDENT_KEY);
+  if (getStudentById(previousStudent)) {
+    studentNameInput.value = previousStudent;
+    activateStudent(previousStudent).finally(() => checkExistingTeacherSession());
+  } else {
+    if (!supabase) {
+      $('connectionNotice').textContent = 'Supabase belum terhubung. Draft hanya disimpan pada perangkat ini. Periksa URL project dan Publishable Key pada konfigurasi index.html.';
+      $('connectionNotice').classList.remove('hidden');
+    }
+    checkExistingTeacherSession();
+  }
 })();
 </script>
 </body>
