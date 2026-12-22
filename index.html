@@ -1,533 +1,785 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Buku Monitoring Liburan Siswa</title>
-    <style>
-        :root {
-            --primary: #4A90E2;
-            --primary-dark: #357ABD;
-            --success: #2ECC71;
-            --bg: #F4F7FA;
-            --card: #FFFFFF;
-            --text: #333333;
-            --muted: #666666;
-        }
-
-        * {
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 650px;
-            background: var(--card);
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-            overflow: hidden;
-            padding-bottom: 24px;
-        }
-
-        .header {
-            background: linear-gradient(135deg, var(--primary), #67B26F);
-            color: white;
-            padding: 24px;
-            text-align: center;
-        }
-
-        .header h1 {
-            margin: 0;
-            font-size: 24px;
-        }
-
-        .header p {
-            margin: 6px 0 0;
-            font-size: 14px;
-            opacity: 0.9;
-        }
-
-        .content {
-            padding: 20px 24px;
-        }
-
-        .section-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--primary-dark);
-            margin-bottom: 12px;
-            border-bottom: 2px solid #EEF2F5;
-            padding-bottom: 6px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 500px) {
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .form-group label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 6px;
-            color: var(--muted);
-        }
-
-        .form-group input, .form-group select, textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid #D1D9E0;
-            border-radius: 8px;
-            font-size: 14px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .form-group input:focus, .form-group select:focus, textarea:focus {
-            border-color: var(--primary);
-        }
-
-        .date-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #EEF6FF;
-            padding: 10px 14px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-        }
-
-        .date-bar label {
-            font-weight: 600;
-            font-size: 14px;
-            color: var(--primary-dark);
-        }
-
-        .date-bar input[type="date"] {
-            border: 1px solid #B8D4F4;
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-
-        .progress-container {
-            margin-bottom: 20px;
-        }
-
-        .progress-header {
-            display: flex;
-            justify-content: space-between;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        .progress-bar-bg {
-            background: #E9ECEF;
-            height: 12px;
-            border-radius: 6px;
-            overflow: hidden;
-        }
-
-        .progress-bar-fill {
-            background: var(--success);
-            height: 100%;
-            width: 0%;
-            transition: width 0.3s ease;
-        }
-
-        .checklist {
-            list-style: none;
-            padding: 0;
-            margin: 0 0 20px;
-        }
-
-        .checklist-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px;
-            border: 1px solid #EEF2F5;
-            border-radius: 8px;
-            margin-bottom: 8px;
-            transition: background 0.2s;
-        }
-
-        .checklist-item:hover {
-            background: #F9FBFD;
-        }
-
-        .checklist-item.completed {
-            background: #F0FFF4;
-            border-color: #C3E6CB;
-        }
-
-        .checklist-label {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-            flex: 1;
-            font-size: 15px;
-        }
-
-        .checklist-label input[type="checkbox"] {
-            width: 20px;
-            height: 20px;
-            accent-color: var(--success);
-            cursor: pointer;
-        }
-
-        .checklist-item.completed span {
-            text-decoration: line-through;
-            color: var(--muted);
-        }
-
-        .delete-btn {
-            background: none;
-            border: none;
-            color: #E74C3C;
-            cursor: pointer;
-            font-size: 16px;
-            padding: 4px 8px;
-            border-radius: 4px;
-            opacity: 0.7;
-        }
-
-        .delete-btn:hover {
-            opacity: 1;
-            background: #FDEDEC;
-        }
-
-        .add-task-box {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 20px;
-        }
-
-        .add-task-box input {
-            flex: 1;
-            padding: 10px 12px;
-            border: 1px solid #D1D9E0;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-
-        .btn {
-            padding: 10px 16px;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 14px;
-            transition: opacity 0.2s;
-        }
-
-        .btn:hover {
-            opacity: 0.9;
-        }
-
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-        }
-
-        .btn-success {
-            background: var(--success);
-            color: white;
-        }
-
-        .btn-outline {
-            background: transparent;
-            border: 1px solid #D1D9E0;
-            color: var(--muted);
-        }
-
-        .actions {
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-            margin-top: 20px;
-            flex-wrap: wrap;
-        }
-
-        .status-msg {
-            font-size: 12px;
-            color: var(--success);
-            font-weight: 600;
-            margin-top: 8px;
-            text-align: right;
-            height: 16px;
-        }
-
-        /* Pengaturan khusus saat dicetak (Print / PDF) */
-        @media print {
-            body {
-                background: white;
-                padding: 0;
-            }
-            .container {
-                box-shadow: none;
-                max-width: 100%;
-            }
-            .add-task-box, .delete-btn, .actions, .status-msg {
-                display: none !important;
-            }
-            .header {
-                background: none !important;
-                color: black !important;
-                border-bottom: 2px solid black;
-                padding: 10px 0;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2457a6">
+  <title>Buku Monitoring Liburan Siswa</title>
+  <style>
+    :root {
+      --primary: #2457a6;
+      --primary-dark: #183e7a;
+      --success: #168653;
+      --danger: #c0392b;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #65748b;
+      --line: #e4eaf2;
+      --warning-bg: #fff8e7;
+      --warning-text: #8a5a00;
+    }
+    * { box-sizing: border-box; font-family: Inter, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text); }
+    .container { width: 100%; max-width: 900px; margin: 0 auto; background: var(--card); border-radius: 18px; overflow: hidden; box-shadow: 0 12px 36px rgba(25, 48, 85, .09); }
+    .header { padding: 30px 24px; text-align: center; color: white; background: linear-gradient(135deg, #214f99, #318b82); }
+    .header h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); }
+    .header p { margin: 8px 0 0; font-size: 14px; opacity: .92; }
+    .content { padding: 24px; }
+    .section { margin-bottom: 28px; }
+    .section-title { margin: 0 0 15px; padding-bottom: 9px; border-bottom: 1px solid var(--line); color: var(--primary-dark); font-size: 17px; font-weight: 750; }
+    .section-description { color: var(--muted); font-size: 13px; line-height: 1.6; margin: -6px 0 14px; }
+    .form-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 17px; }
+    .form-group label { display: block; margin-bottom: 7px; color: #46546a; font-size: 13px; font-weight: 650; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="date"], select, textarea {
+      width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #ccd6e3; border-radius: 9px; background: white; color: var(--text); font-size: 14px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(36, 87, 166, .1); }
+    textarea { resize: vertical; min-height: 88px; }
+    .date-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #edf4ff; margin: 8px 0 20px; }
+    .date-bar label { color: var(--primary-dark); font-size: 14px; font-weight: 700; }
+    .date-bar input { width: auto; min-width: 155px; border-color: #c8d8f0; }
+    .progress-container { margin: 0 0 22px; }
+    .progress-header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+    .progress-bar-bg { height: 12px; overflow: hidden; border-radius: 10px; background: #e8edf4; }
+    .progress-bar-fill { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #168653, #42b883); transition: width .25s ease; }
+    .checklist { list-style: none; padding: 0; margin: 0 0 14px; }
+    .checklist-item { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; transition: background .15s; }
+    .checklist-item:hover { background: #f9fbfe; }
+    .checklist-item.completed { background: #f0faf5; border-color: #c8ead8; }
+    .checklist-label { display: flex; align-items: center; gap: 11px; flex: 1; cursor: pointer; font-size: 14px; line-height: 1.45; }
+    .checklist-label input { width: 19px; height: 19px; accent-color: var(--success); flex: 0 0 auto; }
+    .checklist-item.completed .task-text { color: #718076; text-decoration: line-through; }
+    .delete-btn { border: 0; background: transparent; color: var(--danger); cursor: pointer; padding: 5px 9px; border-radius: 6px; font-size: 19px; }
+    .delete-btn:hover { background: #fff0ef; }
+    .add-task-box { display: flex; gap: 8px; margin: 12px 0 22px; }
+    .add-task-box input { flex: 1; }
+    .btn { min-height: 41px; padding: 10px 15px; border: 0; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer; transition: filter .15s, transform .05s; }
+    .btn:hover { filter: brightness(.96); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primary { color: white; background: var(--primary); }
+    .btn-success { color: white; background: var(--success); }
+    .btn-outline { color: #46546a; background: white; border: 1px solid #ccd6e3; }
+    .btn-dark { color: white; background: #27364d; }
+    .actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 17px; }
+    .status-msg { min-height: 20px; margin-top: 10px; font-size: 12px; color: var(--success); font-weight: 650; }
+    .status-msg.error { color: var(--danger); }
+    .status-msg.warning { color: var(--warning-text); }
+    .notice { padding: 12px 14px; border-radius: 9px; background: var(--warning-bg); color: var(--warning-text); font-size: 13px; line-height: 1.55; margin: 0 0 18px; }
+    .teacher-section { border-top: 5px solid #edf1f6; padding-top: 25px; margin-top: 28px; }
+    .teacher-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .teacher-heading .section-title { flex: 1; margin-bottom: 12px; }
+    .teacher-login, .teacher-dashboard { padding: 17px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfe; }
+    .teacher-login-grid { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 10px; }
+    .teacher-login-grid .btn { min-width: 100px; }
+    .teacher-toolbar { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; margin: 8px 0 15px; }
+    .teacher-toolbar .btn { white-space: nowrap; }
+    .report-summary { padding: 12px 14px; border-radius: 9px; background: #edf4ff; color: #284c80; font-size: 13px; line-height: 1.6; margin-bottom: 12px; }
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; }
+    table { width: 100%; border-collapse: collapse; min-width: 540px; background: white; font-size: 12px; }
+    th, td { padding: 10px 11px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: #45546a; background: #f4f7fb; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .empty-state { padding: 20px; text-align: center; color: var(--muted); border: 1px dashed #cad4e1; border-radius: 9px; font-size: 13px; }
+    .hidden { display: none !important; }
+    .footer-note { margin-top: 18px; color: #8792a2; text-align: center; font-size: 11px; }
+    @media (max-width: 650px) {
+      body { padding: 10px; }
+      .content { padding: 18px 15px; }
+      .form-grid, .teacher-login-grid, .teacher-toolbar { grid-template-columns: 1fr; }
+      .date-bar { align-items: stretch; flex-direction: column; }
+      .date-bar input { width: 100%; }
+      .actions { align-items: stretch; flex-direction: column; }
+      .actions .btn { width: 100%; }
+      .add-task-box { flex-direction: column; }
+      .teacher-login-grid .btn, .teacher-toolbar .btn { width: 100%; }
+    }
+  </style>
 </head>
 <body>
-
 <div class="container">
-    <div class="header">
-        <h1>Buku Monitoring Liburan</h1>
-        <p>Pantau kegiatan positif siswa selama masa liburan sekolah</p>
-    </div>
+  <header class="header">
+    <h1>Buku Monitoring Liburan</h1>
+    <p>Pantau kegiatan positif siswa selama masa liburan sekolah</p>
+  </header>
 
-    <div class="content">
-        <!-- Identitas Siswa -->
-        <div class="section-title">Identitas Siswa</div>
-        <div class="form-grid">
-            <div class="form-group">
-                <label for="studentName">Nama Lengkap Anak</label>
-                <input type="text" id="studentName" placeholder="Contoh: Ahmad Budi Santoso">
-            </div>
-            <div class="form-group">
-                <label for="studentClass">Kelas</label>
-                <input type="text" id="studentClass" placeholder="Contoh: 4A">
-            </div>
+  <main class="content">
+    <div id="connectionNotice" class="notice hidden"></div>
+
+    <section class="section" aria-labelledby="studentTitle">
+      <h2 class="section-title" id="studentTitle">Identitas Siswa</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="studentName">Nama Lengkap Anak</label>
+          <input type="text" id="studentName" autocomplete="name" placeholder="Contoh: Ahmad Budi Santoso" maxlength="120">
         </div>
-
-        <!-- Pilih Tanggal -->
-        <div class="date-bar">
-            <label for="activityDate">📅 Pilih Tanggal Kegiatan:</label>
-            <input type="date" id="activityDate">
+        <div class="form-group">
+          <label for="studentClass">Kelas</label>
+          <input type="text" id="studentClass" placeholder="Contoh: VII A" maxlength="40">
         </div>
+      </div>
 
-        <!-- Progres Bar -->
-        <div class="progress-container">
-            <div class="progress-header">
-                <span>Pencapaian Hari Ini</span>
-                <span id="progressText">0% (0/0)</span>
-            </div>
-            <div class="progress-bar-bg">
-                <div class="progress-bar-fill" id="progressBar"></div>
-            </div>
+      <div class="date-bar">
+        <label for="activityDate">📅 Tanggal Kegiatan</label>
+        <input type="date" id="activityDate">
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-header">
+          <span>Pencapaian Hari Ini</span>
+          <span id="progressText">0% (0/0)</span>
         </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
 
-        <!-- Daftar Ceklis -->
-        <div class="section-title">Daftar Kegiatan Liburan</div>
-        <ul class="checklist" id="checklist"></ul>
+      <h2 class="section-title">Daftar Kegiatan Liburan</h2>
+      <ul class="checklist" id="checklist"></ul>
+      <div class="add-task-box">
+        <input type="text" id="newTaskInput" placeholder="Tambah kegiatan lain..." maxlength="160" aria-label="Kegiatan baru">
+        <button class="btn btn-outline" id="addTaskButton" type="button">+ Tambah Kegiatan</button>
+      </div>
 
-        <!-- Tambah Kegiatan Baru -->
-        <div class="add-task-box">
-            <input type="text" id="newTaskInput" placeholder="Tambah kegiatan lain...">
-            <button class="btn btn-primary" onclick="addTask()">+ Tambah</button>
+      <h2 class="section-title">Catatan / Refleksi Orang Tua</h2>
+      <textarea id="parentNote" rows="3" maxlength="3000" placeholder="Tuliskan catatan perkembangan atau cerita kegiatan anak..."></textarea>
+
+      <div class="actions">
+        <button class="btn btn-outline" id="resetButton" type="button">Reset Ceklis Hari Ini</button>
+        <button class="btn btn-success" id="saveButton" type="button">Simpan Laporan</button>
+      </div>
+      <div class="status-msg" id="statusMsg" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- Bagian laporan guru berada di bawah bagian laporan orang tua. -->
+    <section class="teacher-section" aria-labelledby="teacherTitle">
+      <div class="teacher-heading">
+        <h2 class="section-title" id="teacherTitle">Laporan Guru</h2>
+        <button class="btn btn-outline" id="teacherToggleButton" type="button">Masuk sebagai Guru</button>
+      </div>
+      <p class="section-description">Guru dapat melihat nama siswa yang sudah mengirim laporan, memilih salah satu nama, lalu mengunduh rekapnya dalam format Excel.</p>
+
+      <div class="teacher-login hidden" id="teacherLoginPanel">
+        <div class="teacher-login-grid">
+          <div class="form-group">
+            <label for="teacherEmail">Email Guru</label>
+            <input type="email" id="teacherEmail" autocomplete="username" placeholder="emailguru@sekolah.sch.id">
+          </div>
+          <div class="form-group">
+            <label for="teacherPassword">Kata Sandi</label>
+            <input type="password" id="teacherPassword" autocomplete="current-password" placeholder="Kata sandi akun guru">
+          </div>
+          <button class="btn btn-primary" id="teacherLoginButton" type="button">Login</button>
         </div>
+        <div class="status-msg" id="teacherLoginStatus" role="status" aria-live="polite"></div>
+      </div>
 
-        <!-- Catatan Orang Tua -->
-        <div class="section-title">Catatan / Refleksi Orang Tua</div>
-        <textarea id="parentNote" rows="3" placeholder="Tuliskan catatan perkembangan, cerita seru anak, atau paraf orang tua di sini..."></textarea>
-
-        <div class="status-msg" id="statusMsg"></div>
-
-        <!-- Tombol Aksi -->
+      <div class="teacher-dashboard hidden" id="teacherDashboard">
+        <div class="teacher-toolbar">
+          <div class="form-group">
+            <label for="studentFilter">Pilih Nama Anak yang Sudah Mengisi</label>
+            <select id="studentFilter"><option value="">Memuat daftar siswa...</option></select>
+          </div>
+          <button class="btn btn-success" id="downloadExcelButton" type="button" disabled>⬇ Download Excel</button>
+        </div>
+        <div id="teacherReportArea"><div class="empty-state">Pilih nama siswa untuk melihat laporan.</div></div>
         <div class="actions">
-            <button class="btn btn-outline" onclick="resetToday()">Reset Ceklis Hari Ini</button>
-            <button class="btn btn-success" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+          <span class="section-description" id="teacherCount" style="margin:0"></span>
+          <button class="btn btn-outline" id="refreshReportsButton" type="button">Muat Ulang Laporan</button>
+          <button class="btn btn-dark" id="teacherLogoutButton" type="button">Keluar</button>
         </div>
-    </div>
+        <div class="status-msg" id="teacherStatus" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div class="footer-note">Buku Monitoring Liburan Siswa</div>
+  </main>
 </div>
 
+<!-- Gunakan URL project dan anon/public key dari Supabase. Jangan pernah memasukkan service_role key di aplikasi browser. -->
 <script>
-    // Daftar kegiatan bawaan (bisa diubah sesuai kebutuhan sekolah)
-    const defaultTasks = [
-        "Bangun pagi dan merapikan tempat tidur",
-        "Melaksanakan ibadah harian dengan tertib",
-        "Melaksanakan sholat dhuha",
-        "Mandi dan menjaga kebersihan diri",
-        "Sarapan dan makan makanan bergizi",
-        "Murojaah hafalan",
-        "Berolahraga atau bermain aktif di luar rumah",
-        "Membantu pekerjaan rumah orang tua",
-        "Membatasi waktu bermain HP / TV (maks. 2 jam)",
-        "Tidur malam tepat waktu"
-    ];
-
-    const studentNameInput = document.getElementById('studentName');
-    const studentClassInput = document.getElementById('studentClass');
-    const activityDateInput = document.getElementById('activityDate');
-    const checklistEl = document.getElementById('checklist');
-    const parentNoteInput = document.getElementById('parentNote');
-    const statusMsg = document.getElementById('statusMsg');
-
-    // Set tanggal hari ini secara default
-    const today = new Date().toISOString().split('T')[0];
-    activityDateInput.value = today;
-
-    let appData = JSON.parse(localStorage.getItem('monitoringLiburanData_v2')) || {
-        studentName: '',
-        studentClass: '',
-        tasks: defaultTasks,
-        records: {} // Menyimpan data ceklis & catatan per tanggal
-    };
-
-    function showSavedStatus() {
-        statusMsg.textContent = "✓ Tersimpan otomatis";
-        setTimeout(() => { statusMsg.textContent = ""; }, 1500);
-    }
-
-    function saveData() {
-        appData.studentName = studentNameInput.value;
-        appData.studentClass = studentClassInput.value;
-        
-        const date = activityDateInput.value;
-        if (!appData.records[date]) {
-            appData.records[date] = { checked: [], note: '' };
-        }
-        appData.records[date].note = parentNoteInput.value;
-
-        localStorage.setItem('monitoringLiburanData_v2', JSON.stringify(appData));
-        showSavedStatus();
-    }
-
-    function renderChecklist() {
-        const date = activityDateInput.value;
-        if (!appData.records[date]) {
-            appData.records[date] = { checked: [], note: '' };
-        }
-        const record = appData.records[date];
-
-        studentNameInput.value = appData.studentName || '';
-        studentClassInput.value = appData.studentClass || '';
-        parentNoteInput.value = record.note || '';
-
-        checklistEl.innerHTML = '';
-        let completedCount = 0;
-
-        appData.tasks.forEach((task, index) => {
-            const isChecked = record.checked.includes(task);
-            if (isChecked) completedCount++;
-
-            const li = document.createElement('li');
-            li.className = `checklist-item ${isChecked ? 'completed' : ''}`;
-
-            const label = document.createElement('label');
-            label.className = 'checklist-label';
-
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.checked = isChecked;
-            checkbox.onchange = () => toggleTask(task);
-
-            const span = document.createElement('span');
-            span.textContent = task;
-
-            label.appendChild(checkbox);
-            label.appendChild(span);
-
-            const delBtn = document.createElement('button');
-            delBtn.className = 'delete-btn';
-            delBtn.title = 'Hapus kegiatan';
-            delBtn.innerHTML = '&times;';
-            delBtn.onclick = () => deleteTask(index);
-
-            li.appendChild(label);
-            li.appendChild(delBtn);
-            checklistEl.appendChild(li);
-        });
-
-        updateProgress(completedCount, appData.tasks.length);
-    }
-
-    function toggleTask(task) {
-        const date = activityDateInput.value;
-        const checkedList = appData.records[date].checked;
-        const idx = checkedList.indexOf(task);
-
-        if (idx > -1) {
-            checkedList.splice(idx, 1);
-        } else {
-            checkedList.push(task);
-        }
-        saveData();
-        renderChecklist();
-    }
-
-    function addTask() {
-        const input = document.getElementById('newTaskInput');
-        const newTask = input.value.trim();
-        if (newTask && !appData.tasks.includes(newTask)) {
-            appData.tasks.push(newTask);
-            input.value = '';
-            saveData();
-            renderChecklist();
-        }
-    }
-
-    function deleteTask(index) {
-        if (confirm('Hapus kegiatan ini dari daftar?')) {
-            const removedTask = appData.tasks.splice(index, 1)[0];
-            // Hapus juga dari status ceklis jika ada
-            Object.keys(appData.records).forEach(date => {
-                appData.records[date].checked = appData.records[date].checked.filter(t => t !== removedTask);
-            });
-            saveData();
-            renderChecklist();
-        }
-    }
-
-    function resetToday() {
-        const date = activityDateInput.value;
-        if (confirm(`Yakin ingin mengosongkan semua ceklis untuk tanggal ${date}?`)) {
-            appData.records[date] = { checked: [], note: '' };
-            saveData();
-            renderChecklist();
-        }
-    }
-
-    function updateProgress(completed, total) {
-        const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
-        document.getElementById('progressBar').style.width = `${percentage}%`;
-        document.getElementById('progressText').textContent = `${percentage}% (${completed}/${total})`;
-    }
-
-    // Event Listeners
-    studentNameInput.addEventListener('input', saveData);
-    studentClassInput.addEventListener('input', saveData);
-    parentNoteInput.addEventListener('input', saveData);
-    activityDateInput.addEventListener('change', renderChecklist);
-    document.getElementById('newTaskInput').addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') addTask();
-    });
-
-    // Inisialisasi tampilan awal
-    renderChecklist();
+  const SUPABASE_URL = "ISI_SUPABASE_PROJECT_URL_DI_SINI";
+  const SUPABASE_ANON_KEY = "ISI_SUPABASE_ANON_PUBLIC_KEY_DI_SINI";
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(() => {
+  'use strict';
 
+  const DEFAULT_TASKS = [
+    'Bangun pagi dan merapikan tempat tidur',
+    'Melaksanakan ibadah harian dengan tertib',
+    'Melaksanakan salat duha',
+    'Mandi dan menjaga kebersihan diri',
+    'Sarapan dan makan makanan bergizi',
+    'Murojaah hafalan',
+    'Berolahraga atau bermain aktif di luar rumah',
+    'Membantu pekerjaan rumah orang tua',
+    'Membatasi waktu bermain HP / TV (maks. 2 jam)',
+    'Tidur malam tepat waktu'
+  ];
+  const PARENT_SESSION_KEY = 'monitoringLiburan_parentSession_v1';
+  const LOCAL_DRAFT_KEY = 'monitoringLiburan_localDraft_v3';
+  const isConfigured = typeof SUPABASE_URL === 'string' && typeof SUPABASE_ANON_KEY === 'string'
+    && SUPABASE_URL.startsWith('https://')
+    && !SUPABASE_URL.includes('ISI_SUPABASE')
+    && SUPABASE_ANON_KEY.length > 20
+    && !SUPABASE_ANON_KEY.includes('ISI_SUPABASE');
+  const supabase = isConfigured && window.supabase
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  const $ = (id) => document.getElementById(id);
+  const studentNameInput = $('studentName');
+  const studentClassInput = $('studentClass');
+  const activityDateInput = $('activityDate');
+  const parentNoteInput = $('parentNote');
+  const checklistEl = $('checklist');
+  const statusMsg = $('statusMsg');
+  const saveButton = $('saveButton');
+  let saveTimer = null;
+  let teacherReports = [];
+  let parentSession = null;
+  let cloudLoadComplete = false;
+
+  function localDateString(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function blankData() {
+    return { studentName: '', studentClass: '', tasks: [...DEFAULT_TASKS], records: {} };
+  }
+
+  function loadLocalDraft() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCAL_DRAFT_KEY) || 'null');
+      if (saved && Array.isArray(saved.tasks) && saved.records && typeof saved.records === 'object') {
+        return { ...blankData(), ...saved, tasks: saved.tasks, records: saved.records };
+      }
+      // Migrare sederhana dari versi aplikasi sebelumnya.
+      const old = JSON.parse(localStorage.getItem('monitoringLiburanData_v2') || 'null');
+      if (old && old.records) return { ...blankData(), ...old };
+    } catch (error) {
+      console.warn('Draft lokal tidak dapat dibaca:', error);
+    }
+    return blankData();
+  }
+
+  let appData = loadLocalDraft();
+  activityDateInput.value = localDateString();
+
+  function showStatus(message, type = '') {
+    statusMsg.textContent = message;
+    statusMsg.className = `status-msg ${type}`.trim();
+  }
+
+  function showTeacherStatus(message, type = '') {
+    $('teacherStatus').textContent = message;
+    $('teacherStatus').className = `status-msg ${type}`.trim();
+  }
+
+  function ensureRecord(date) {
+    if (!appData.records[date] || typeof appData.records[date] !== 'object') {
+      appData.records[date] = { checked: [], note: '' };
+    }
+    if (!Array.isArray(appData.records[date].checked)) appData.records[date].checked = [];
+    if (typeof appData.records[date].note !== 'string') appData.records[date].note = '';
+    return appData.records[date];
+  }
+
+  function renderChecklist() {
+    const date = activityDateInput.value || localDateString();
+    const record = ensureRecord(date);
+    studentNameInput.value = appData.studentName || '';
+    studentClassInput.value = appData.studentClass || '';
+    parentNoteInput.value = record.note || '';
+    checklistEl.innerHTML = '';
+    let completedCount = 0;
+
+    appData.tasks.forEach((task, index) => {
+      const isChecked = record.checked.includes(task);
+      if (isChecked) completedCount++;
+      const li = document.createElement('li');
+      li.className = `checklist-item${isChecked ? ' completed' : ''}`;
+      const label = document.createElement('label');
+      label.className = 'checklist-label';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = isChecked;
+      checkbox.addEventListener('change', () => toggleTask(task));
+      const span = document.createElement('span');
+      span.className = 'task-text';
+      span.textContent = task;
+      label.append(checkbox, span);
+      const deleteButton = document.createElement('button');
+      deleteButton.className = 'delete-btn';
+      deleteButton.type = 'button';
+      deleteButton.title = 'Hapus kegiatan';
+      deleteButton.setAttribute('aria-label', `Hapus ${task}`);
+      deleteButton.textContent = '×';
+      deleteButton.addEventListener('click', () => deleteTask(index));
+      li.append(label, deleteButton);
+      checklistEl.appendChild(li);
+    });
+    updateProgress(completedCount, appData.tasks.length);
+  }
+
+  function updateProgress(completed, total) {
+    const percentage = total ? Math.round((completed / total) * 100) : 0;
+    $('progressBar').style.width = `${percentage}%`;
+    $('progressText').textContent = `${percentage}% (${completed}/${total})`;
+  }
+
+  function updateDataFromInputs() {
+    appData.studentName = studentNameInput.value.trim();
+    appData.studentClass = studentClassInput.value.trim();
+    const date = activityDateInput.value || localDateString();
+    ensureRecord(date).note = parentNoteInput.value;
+    saveLocalDraft();
+  }
+
+  function saveLocalDraft() {
+    try {
+      localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(appData));
+    } catch (error) {
+      console.warn('Tidak dapat menyimpan draft pada perangkat:', error);
+    }
+  }
+
+  function getParentSession() {
+    try {
+      return JSON.parse(localStorage.getItem(PARENT_SESSION_KEY) || 'null');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function createUuid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+  }
+
+  function createAccessKey() {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function saveToSupabase() {
+    if (!supabase) {
+      showStatus('Draft tersimpan di perangkat. Hubungkan Supabase agar laporan tersimpan online.', 'warning');
+      return false;
+    }
+    if (!appData.studentName || !appData.studentClass) {
+      showStatus('Isi nama lengkap anak dan kelas terlebih dahulu.', 'warning');
+      return false;
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = 'Menyimpan...';
+    try {
+      if (!parentSession || !parentSession.id || !parentSession.key) {
+        parentSession = { id: createUuid(), key: createAccessKey() };
+      }
+      const { error } = await supabase.rpc('save_parent_report', {
+        p_report_id: parentSession.id,
+        p_access_key: parentSession.key,
+        p_student_name: appData.studentName,
+        p_student_class: appData.studentClass,
+        p_tasks: appData.tasks,
+        p_records: appData.records
+      });
+      if (error) throw error;
+      localStorage.setItem(PARENT_SESSION_KEY, JSON.stringify(parentSession));
+      saveLocalDraft();
+      showStatus(`✓ Laporan berhasil disimpan online (${new Date().toLocaleTimeString('id-ID')}).`);
+      return true;
+    } catch (error) {
+      console.error('Gagal menyimpan laporan:', error);
+      showStatus(`Gagal menyimpan ke Supabase: ${error.message || 'Periksa koneksi dan konfigurasi.'}`, 'error');
+      return false;
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = 'Simpan Laporan';
+    }
+  }
+
+  function queueCloudSave() {
+    updateDataFromInputs();
+    if (!appData.studentName || !appData.studentClass) {
+      showStatus('Draft tersimpan di perangkat. Isi nama dan kelas untuk menyimpan online.', 'warning');
+      return;
+    }
+    if (!supabase) {
+      showStatus('Draft tersimpan di perangkat. Supabase belum dikonfigurasi.', 'warning');
+      return;
+    }
+    showStatus('Perubahan tersimpan sebagai draft. Menunggu penyimpanan online...');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveToSupabase, 900);
+  }
+
+  async function loadParentReport() {
+    if (!supabase) {
+      $('connectionNotice').textContent = 'Supabase belum terhubung. Aplikasi saat ini hanya menyimpan draft pada perangkat ini. Isi URL project dan anon key Supabase di bagian konfigurasi file index.html, lalu jalankan kembali aplikasi.';
+      $('connectionNotice').classList.remove('hidden');
+      renderChecklist();
+      return;
+    }
+
+    parentSession = getParentSession();
+    if (!parentSession || !parentSession.id || !parentSession.key) {
+      renderChecklist();
+      cloudLoadComplete = true;
+      return;
+    }
+    try {
+      const { data, error } = await supabase.rpc('get_parent_report', {
+        p_report_id: parentSession.id,
+        p_access_key: parentSession.key
+      });
+      if (error) throw error;
+      if (data) {
+        appData = {
+          studentName: data.student_name || '',
+          studentClass: data.student_class || '',
+          tasks: Array.isArray(data.tasks) ? data.tasks : [...DEFAULT_TASKS],
+          records: data.records && typeof data.records === 'object' ? data.records : {}
+        };
+        saveLocalDraft();
+      }
+    } catch (error) {
+      console.error('Gagal memuat laporan orang tua:', error);
+      showStatus('Laporan online belum dapat dimuat. Draft di perangkat tetap ditampilkan.', 'warning');
+    }
+    cloudLoadComplete = true;
+    renderChecklist();
+  }
+
+  function toggleTask(task) {
+    const record = ensureRecord(activityDateInput.value);
+    const index = record.checked.indexOf(task);
+    if (index >= 0) record.checked.splice(index, 1);
+    else record.checked.push(task);
+    renderChecklist();
+    queueCloudSave();
+  }
+
+  function addTask() {
+    const input = $('newTaskInput');
+    const task = input.value.trim();
+    if (!task) return;
+    if (appData.tasks.includes(task)) {
+      showStatus('Kegiatan tersebut sudah ada di daftar.', 'warning');
+      return;
+    }
+    appData.tasks.push(task);
+    input.value = '';
+    renderChecklist();
+    queueCloudSave();
+  }
+
+  function deleteTask(index) {
+    const task = appData.tasks[index];
+    if (!task || !confirm(`Hapus kegiatan “${task}” dari daftar?`)) return;
+    appData.tasks.splice(index, 1);
+    Object.values(appData.records).forEach(record => {
+      if (Array.isArray(record.checked)) record.checked = record.checked.filter(item => item !== task);
+    });
+    renderChecklist();
+    queueCloudSave();
+  }
+
+  function resetToday() {
+    const date = activityDateInput.value;
+    if (!confirm(`Kosongkan semua ceklis dan catatan untuk tanggal ${date}?`)) return;
+    appData.records[date] = { checked: [], note: '' };
+    renderChecklist();
+    queueCloudSave();
+  }
+
+  function toggleTeacherLogin() {
+    $('teacherLoginPanel').classList.toggle('hidden');
+    if (!$('teacherLoginPanel').classList.contains('hidden')) $('teacherEmail').focus();
+  }
+
+  async function verifyTeacher(user) {
+    const { data, error } = await supabase
+      .from('teacher_profiles')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (error) throw error;
+    return !!data;
+  }
+
+  async function teacherLogin() {
+    if (!supabase) {
+      $('teacherLoginStatus').textContent = 'Supabase belum dikonfigurasi.';
+      $('teacherLoginStatus').className = 'status-msg error';
+      return;
+    }
+    const email = $('teacherEmail').value.trim();
+    const password = $('teacherPassword').value;
+    if (!email || !password) {
+      $('teacherLoginStatus').textContent = 'Masukkan email dan kata sandi guru.';
+      $('teacherLoginStatus').className = 'status-msg warning';
+      return;
+    }
+    const button = $('teacherLoginButton');
+    button.disabled = true;
+    button.textContent = 'Memeriksa...';
+    $('teacherLoginStatus').textContent = '';
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      const allowed = await verifyTeacher(data.user);
+      if (!allowed) {
+        await supabase.auth.signOut();
+        throw new Error('Akun ini belum terdaftar sebagai guru. Minta admin menambahkan akun ke teacher_profiles.');
+      }
+      $('teacherLoginPanel').classList.add('hidden');
+      $('teacherDashboard').classList.remove('hidden');
+      $('teacherToggleButton').classList.add('hidden');
+      await loadTeacherReports();
+    } catch (error) {
+      $('teacherLoginStatus').textContent = error.message || 'Login gagal.';
+      $('teacherLoginStatus').className = 'status-msg error';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Login';
+    }
+  }
+
+  async function checkExistingTeacherSession() {
+    if (!supabase) return;
+    const { data } = await supabase.auth.getSession();
+    const user = data && data.session ? data.session.user : null;
+    if (!user) return;
+    try {
+      if (await verifyTeacher(user)) {
+        $('teacherDashboard').classList.remove('hidden');
+        $('teacherToggleButton').classList.add('hidden');
+        await loadTeacherReports();
+      } else {
+        await supabase.auth.signOut();
+      }
+    } catch (error) {
+      console.warn('Sesi guru tidak dapat diverifikasi:', error);
+    }
+  }
+
+  async function loadTeacherReports() {
+    showTeacherStatus('Mengambil laporan dari database...');
+    $('refreshReportsButton').disabled = true;
+    try {
+      const { data, error } = await supabase
+        .from('student_reports')
+        .select('id, student_name, student_class, tasks, records, updated_at')
+        .order('student_name', { ascending: true });
+      if (error) throw error;
+      teacherReports = data || [];
+      populateStudentFilter();
+      $('teacherCount').textContent = `${teacherReports.length} data laporan tersimpan.`;
+      showTeacherStatus(teacherReports.length ? 'Daftar laporan berhasil diperbarui.' : 'Belum ada laporan siswa yang masuk.', teacherReports.length ? '' : 'warning');
+    } catch (error) {
+      console.error('Gagal mengambil laporan guru:', error);
+      showTeacherStatus(`Tidak dapat mengambil laporan: ${error.message || 'Periksa izin database.'}`, 'error');
+    } finally {
+      $('refreshReportsButton').disabled = false;
+    }
+  }
+
+  function studentKey(name, studentClass) {
+    return `${name}|||${studentClass}`;
+  }
+
+  function populateStudentFilter() {
+    const select = $('studentFilter');
+    const previous = select.value;
+    const students = new Map();
+    teacherReports.forEach(report => {
+      const name = (report.student_name || '').trim();
+      const studentClass = (report.student_class || '').trim();
+      if (!name) return;
+      const key = studentKey(name, studentClass);
+      if (!students.has(key)) students.set(key, { name, studentClass });
+    });
+    select.innerHTML = '';
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = students.size ? '— Pilih nama anak —' : 'Belum ada siswa mengisi';
+    select.appendChild(first);
+    [...students.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, 'id'))
+      .forEach(([key, student]) => {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = student.studentClass ? `${student.name} — ${student.studentClass}` : student.name;
+        select.appendChild(option);
+      });
+    if (previous && students.has(previous)) select.value = previous;
+    renderSelectedStudent();
+  }
+
+  function getSelectedReports() {
+    const key = $('studentFilter').value;
+    if (!key) return [];
+    const [name, studentClass] = key.split('|||');
+    return teacherReports.filter(r => (r.student_name || '').trim() === name && (r.student_class || '').trim() === studentClass);
+  }
+
+  function collectDailyRows(reports) {
+    const byDate = new Map();
+    reports.forEach(report => {
+      const tasks = Array.isArray(report.tasks) ? report.tasks : [];
+      const records = report.records && typeof report.records === 'object' ? report.records : {};
+      Object.entries(records).forEach(([date, record]) => {
+        const checked = Array.isArray(record.checked) ? record.checked : [];
+        const completed = tasks.filter(task => checked.includes(task));
+        const row = {
+          date,
+          completed: completed.length,
+          total: tasks.length,
+          percent: tasks.length ? Math.round(completed.length / tasks.length * 100) : 0,
+          completedTasks: completed,
+          note: record.note || '',
+          updatedAt: report.updated_at || ''
+        };
+        const current = byDate.get(date);
+        if (!current || String(row.updatedAt) > String(current.updatedAt)) byDate.set(date, row);
+      });
+    });
+    return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
+  function renderSelectedStudent() {
+    const reports = getSelectedReports();
+    const area = $('teacherReportArea');
+    const downloadButton = $('downloadExcelButton');
+    if (!reports.length) {
+      area.innerHTML = '<div class="empty-state">Pilih nama siswa untuk melihat laporan.</div>';
+      downloadButton.disabled = true;
+      return;
+    }
+    const rows = collectDailyRows(reports);
+    downloadButton.disabled = rows.length === 0;
+    const name = reports[0].student_name || '-';
+    const studentClass = reports[0].student_class || '-';
+    if (!rows.length) {
+      area.innerHTML = `<div class="report-summary"><strong>${escapeHtml(name)}</strong> · Kelas ${escapeHtml(studentClass)}</div><div class="empty-state">Belum ada catatan kegiatan untuk siswa ini.</div>`;
+      return;
+    }
+    const average = Math.round(rows.reduce((sum, row) => sum + row.percent, 0) / rows.length);
+    const summary = `<div class="report-summary"><strong>${escapeHtml(name)}</strong> · Kelas ${escapeHtml(studentClass)}<br>${rows.length} hari tercatat · Rata-rata pencapaian ${average}%</div>`;
+    const tableRows = rows.map(row => `
+      <tr>
+        <td>${escapeHtml(row.date)}</td>
+        <td>${row.completed}/${row.total} (${row.percent}%)</td>
+        <td>${escapeHtml(row.completedTasks.join(', ') || '-')}</td>
+        <td>${escapeHtml(row.note || '-')}</td>
+      </tr>`).join('');
+    area.innerHTML = `${summary}<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Pencapaian</th><th>Kegiatan Selesai</th><th>Catatan Orang Tua</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
+  }
+
+  function downloadSelectedExcel() {
+    if (!window.XLSX) {
+      showTeacherStatus('Pustaka Excel belum berhasil dimuat. Periksa koneksi internet.', 'error');
+      return;
+    }
+    const reports = getSelectedReports();
+    if (!reports.length) return;
+    const rows = collectDailyRows(reports);
+    if (!rows.length) return;
+    const name = reports[0].student_name || 'Siswa';
+    const studentClass = reports[0].student_class || '-';
+    const totalCompleted = rows.reduce((sum, row) => sum + row.completed, 0);
+    const totalTasks = rows.reduce((sum, row) => sum + row.total, 0);
+    const average = Math.round(rows.reduce((sum, row) => sum + row.percent, 0) / rows.length);
+    const latestDate = rows[rows.length - 1].date;
+
+    const summaryData = [
+      ['LAPORAN MONITORING LIBURAN SISWA'],
+      [],
+      ['Nama Siswa', name],
+      ['Kelas', studentClass],
+      ['Jumlah Hari Tercatat', rows.length],
+      ['Rata-rata Pencapaian', `${average}%`],
+      ['Total Kegiatan Selesai', totalCompleted],
+      ['Total Target Kegiatan', totalTasks],
+      ['Tanggal Terakhir Tercatat', latestDate],
+      [],
+      ['Catatan: Persentase harian dihitung dari jumlah kegiatan selesai dibandingkan jumlah kegiatan pada laporan.']
+    ];
+    const detailData = [
+      ['Nama Siswa', 'Kelas', 'Tanggal', 'Kegiatan Selesai', 'Total Kegiatan', 'Pencapaian (%)', 'Daftar Kegiatan Selesai', 'Catatan Orang Tua'],
+      ...rows.map(row => [name, studentClass, row.date, row.completed, row.total, row.percent, row.completedTasks.join('; '), row.note])
+    ];
+    const workbook = XLSX.utils.book_new();
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+    summarySheet['!cols'] = [{ wch: 29 }, { wch: 60 }];
+    const detailSheet = XLSX.utils.aoa_to_sheet(detailData);
+    detailSheet['!cols'] = [
+      { wch: 27 }, { wch: 14 }, { wch: 15 }, { wch: 18 },
+      { wch: 17 }, { wch: 17 }, { wch: 65 }, { wch: 55 }
+    ];
+    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Ringkasan');
+    XLSX.utils.book_append_sheet(workbook, detailSheet, 'Detail Harian');
+    const safeName = name.replace(/[\\/:*?"<>|]/g, '_').trim().replace(/\s+/g, '_') || 'Siswa';
+    XLSX.writeFile(workbook, `Laporan_Monitoring_${safeName}.xlsx`);
+    showTeacherStatus(`File Excel untuk ${name} berhasil dibuat.`);
+  }
+
+  async function teacherLogout() {
+    if (supabase) await supabase.auth.signOut();
+    teacherReports = [];
+    $('teacherDashboard').classList.add('hidden');
+    $('teacherToggleButton').classList.remove('hidden');
+    $('teacherLoginPanel').classList.add('hidden');
+    $('teacherPassword').value = '';
+    $('studentFilter').innerHTML = '<option value="">Silakan login kembali</option>';
+    $('teacherReportArea').innerHTML = '<div class="empty-state">Silakan login untuk melihat laporan.</div>';
+    showTeacherStatus('');
+  }
+
+  // Perubahan formulir disimpan otomatis. Tombol Simpan Laporan dapat digunakan untuk menyimpan langsung.
+  [studentNameInput, studentClassInput, parentNoteInput].forEach(input => input.addEventListener('input', queueCloudSave));
+  activityDateInput.addEventListener('change', () => {
+    renderChecklist();
+    queueCloudSave();
+  });
+  $('addTaskButton').addEventListener('click', addTask);
+  $('newTaskInput').addEventListener('keydown', event => { if (event.key === 'Enter') addTask(); });
+  $('resetButton').addEventListener('click', resetToday);
+  saveButton.addEventListener('click', async () => {
+    updateDataFromInputs();
+    clearTimeout(saveTimer);
+    await saveToSupabase();
+  });
+  $('teacherToggleButton').addEventListener('click', toggleTeacherLogin);
+  $('teacherLoginButton').addEventListener('click', teacherLogin);
+  $('teacherPassword').addEventListener('keydown', event => { if (event.key === 'Enter') teacherLogin(); });
+  $('studentFilter').addEventListener('change', renderSelectedStudent);
+  $('downloadExcelButton').addEventListener('click', downloadSelectedExcel);
+  $('refreshReportsButton').addEventListener('click', loadTeacherReports);
+  $('teacherLogoutButton').addEventListener('click', teacherLogout);
+
+  renderChecklist();
+  loadParentReport().then(() => checkExistingTeacherSession());
+})();
+</script>
 </body>
 </html>
