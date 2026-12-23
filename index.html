@@ -82,6 +82,19 @@
     th { color: #45546a; background: #f4f7fb; white-space: nowrap; }
     tr:last-child td { border-bottom: 0; }
     .empty-state { padding: 20px; text-align: center; color: var(--muted); border: 1px dashed #cad4e1; border-radius: 9px; font-size: 13px; }
+    .photo-upload-box { margin: 18px 0 22px; padding: 16px; border: 1px dashed #b8c9df; border-radius: 12px; background: #f8fbff; }
+    .photo-upload-box label { display: block; margin-bottom: 8px; color: var(--primary-dark); font-weight: 700; font-size: 14px; }
+    .photo-help { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 7px 0 12px; }
+    input[type="file"] { max-width: 100%; font-size: 13px; }
+    .photo-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; margin-top: 13px; }
+    .photo-card { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: white; }
+    .photo-card img { display: block; width: 100%; height: 115px; object-fit: cover; background: #eef2f7; }
+    .photo-card-caption { padding: 7px 8px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+    .photo-remove { margin: 0 8px 8px; min-height: 30px; padding: 5px 9px; color: #a12e27; background: #fff1ef; border: 0; border-radius: 7px; cursor: pointer; font-weight: 650; }
+    .photo-status { margin-top: 9px; font-size: 12px; font-weight: 650; color: var(--success); }
+    .photo-status.error { color: var(--danger); }
+    .report-photo-gallery { display: flex; flex-wrap: wrap; gap: 6px; min-width: 100px; }
+    .report-photo-thumb { display: block; width: 62px; height: 62px; object-fit: cover; border: 1px solid #d9e2ed; border-radius: 7px; background: #f3f6fb; }
     .hidden { display: none !important; }
     .footer-note { margin-top: 18px; color: #8792a2; text-align: center; font-size: 11px; }
     @media (max-width: 650px) {
@@ -119,7 +132,7 @@
         </div>
         <div class="form-group">
           <label for="studentClass">Kelas</label>
-          <input type="text" id="studentClass" value="VIII B" readonly aria-readonly="true">
+          <input type="text" id="studentClass" value="VII B" readonly aria-readonly="true">
         </div>
       </div>
 
@@ -145,6 +158,14 @@
 
       <h2 class="section-title">Catatan / Refleksi Orang Tua</h2>
       <textarea id="parentNote" rows="3" maxlength="3000" placeholder="Tuliskan catatan perkembangan atau cerita kegiatan anak..."></textarea>
+
+      <div class="photo-upload-box">
+        <label for="photoInput">📷 Upload Foto Anak / Bukti Kegiatan</label>
+        <input type="file" id="photoInput" accept="image/*" multiple disabled>
+        <p class="photo-help">Foto mengikuti tanggal kegiatan yang dipilih di atas. Maksimal 3 foto per tanggal. Gambar otomatis diperkecil agar mudah disimpan dan dimasukkan ke laporan Excel.</p>
+        <div id="photoPreviewList" class="photo-preview-grid"></div>
+        <div id="photoStatus" class="photo-status" role="status" aria-live="polite"></div>
+      </div>
 
       <div class="actions">
         <button class="btn btn-outline" id="resetButton" type="button">Reset Ceklis Hari Ini</button>
@@ -204,7 +225,7 @@
   const SUPABASE_ANON_KEY = "sb_publishable_pPa1S6ojI8rI69I0J5HZvQ_gImguqrg";
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 (() => {
   'use strict';
@@ -221,7 +242,9 @@
     'Membatasi waktu bermain HP / TV (maks. 2 jam)',
     'Tidur malam tepat waktu'
   ];
-  const FIXED_CLASS = 'VIII B';
+  const FIXED_CLASS = 'VII B';
+  const MAX_PHOTOS_PER_DAY = 3;
+  const MAX_PHOTO_BYTES = 240 * 1024; // ukuran hasil kompresi per foto
   // Daftar pilihan orang tua. Nomor identitas siswa tidak ditampilkan di halaman publik.
   const STUDENT_ROSTER = [
     { id: 'student-01', name: 'Ahmad Al Fadhlikal Azhim Khairi Andrian' },
@@ -275,6 +298,8 @@
   const saveButton = $('saveButton');
   let saveTimer = null;
   let teacherReports = [];
+  let teacherPhotos = [];
+  let teacherPhotoRequest = 0;
   let parentSession = null;
   let activeStudentCode = '';
   let localDrafts = loadStoredMap(LOCAL_DRAFTS_KEY);
@@ -373,10 +398,12 @@
 
   function ensureRecord(date) {
     if (!appData.records[date] || typeof appData.records[date] !== 'object') {
-      appData.records[date] = { checked: [], note: '' };
+      const existingPhotos = ensureRecord(date).photos || [];
+    appData.records[date] = { checked: [], note: '', ...(existingPhotos.length ? { photos: existingPhotos } : {}) };
     }
     if (!Array.isArray(appData.records[date].checked)) appData.records[date].checked = [];
     if (typeof appData.records[date].note !== 'string') appData.records[date].note = '';
+    if (appData.records[date].photos !== undefined && !Array.isArray(appData.records[date].photos)) appData.records[date].photos = [];
     return appData.records[date];
   }
 
@@ -396,6 +423,7 @@
     $('addTaskButton').disabled = !parentControlsEnabled;
     $('resetButton').disabled = !parentControlsEnabled;
     saveButton.disabled = !parentControlsEnabled;
+    $('photoInput').disabled = !parentControlsEnabled || !supabase;
     parentNoteInput.value = record.note || '';
     checklistEl.innerHTML = '';
     let completedCount = 0;
@@ -427,7 +455,200 @@
       li.append(label, deleteButton);
       checklistEl.appendChild(li);
     });
+    renderPhotoUploads(record, parentControlsEnabled);
     updateProgress(completedCount, appData.tasks.length);
+  }
+
+
+  function setPhotoStatus(message, type = '') {
+    const element = $('photoStatus');
+    element.textContent = message;
+    element.className = `photo-status ${type}`.trim();
+  }
+
+  function renderPhotoUploads(record, parentControlsEnabled) {
+    const preview = $('photoPreviewList');
+    preview.innerHTML = '';
+    const photos = Array.isArray(record.photos) ? record.photos : [];
+    if (!parentControlsEnabled) {
+      setPhotoStatus('Pilih nama anak terlebih dahulu untuk mengunggah foto.');
+      return;
+    }
+    if (!supabase) {
+      setPhotoStatus('Hubungkan aplikasi ke Supabase sebelum mengunggah foto.', 'error');
+    } else {
+      setPhotoStatus(photos.length ? `${photos.length}/${MAX_PHOTOS_PER_DAY} foto tersimpan untuk tanggal ini.` : `Belum ada foto untuk tanggal ${activityDateInput.value}.`);
+    }
+    photos.forEach((photo, index) => {
+      if (!photo || !photo.dataUrl) return;
+      const card = document.createElement('div');
+      card.className = 'photo-card';
+      const image = document.createElement('img');
+      image.src = photo.dataUrl;
+      image.alt = photo.name || `Foto kegiatan ${index + 1}`;
+      const caption = document.createElement('div');
+      caption.className = 'photo-card-caption';
+      caption.textContent = photo.name || `Foto ${index + 1}`;
+      const remove = document.createElement('button');
+      remove.className = 'photo-remove';
+      remove.type = 'button';
+      remove.textContent = 'Hapus foto';
+      remove.disabled = !parentControlsEnabled || !supabase;
+      remove.addEventListener('click', () => removeParentPhoto(index));
+      card.append(image, caption, remove);
+      preview.appendChild(card);
+    });
+  }
+
+  function loadImageElement(file) {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => resolve({ image, objectUrl });
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Foto tidak dapat dibaca. Gunakan JPG, PNG, atau WEBP.'));
+      };
+      image.src = objectUrl;
+    });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Foto gagal diproses oleh browser.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function compressPhotoFile(file) {
+    if (!file.type || !file.type.startsWith('image/')) throw new Error(`${file.name}: file harus berupa gambar.`);
+    if (file.size > 12 * 1024 * 1024) throw new Error(`${file.name}: ukuran asli melebihi 12 MB.`);
+
+    const loaded = await loadImageElement(file);
+    try {
+      const image = loaded.image;
+      const longestSide = Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height);
+      let scale = Math.min(1, 1200 / longestSide);
+      let quality = 0.78;
+      let finalBlob = null;
+      let finalWidth = 0;
+      let finalHeight = 0;
+
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale));
+        const height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d', { alpha: false });
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, width, height);
+        context.drawImage(image, 0, 0, width, height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (!blob) throw new Error(`${file.name}: foto gagal dikompres.`);
+        finalBlob = blob;
+        finalWidth = width;
+        finalHeight = height;
+        if (blob.size <= MAX_PHOTO_BYTES) break;
+        if (quality > 0.54) quality -= 0.08;
+        else { scale *= 0.82; quality = 0.72; }
+      }
+
+      if (!finalBlob || finalBlob.size > MAX_PHOTO_BYTES) {
+        throw new Error(`${file.name}: ukuran foto masih terlalu besar setelah dikompres. Coba foto lain.`);
+      }
+      return {
+        name: file.name.slice(0, 150),
+        mimeType: 'image/jpeg',
+        dataUrl: await blobToDataUrl(finalBlob),
+        width: finalWidth,
+        height: finalHeight,
+        uploadedAt: new Date().toISOString()
+      };
+    } finally {
+      URL.revokeObjectURL(loaded.objectUrl);
+    }
+  }
+
+  async function handlePhotoSelection() {
+    const input = $('photoInput');
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length) return;
+    if (!activeStudentCode || !supabase) {
+      setPhotoStatus('Pilih nama anak dan pastikan aplikasi terhubung ke Supabase.', 'error');
+      return;
+    }
+
+    const date = activityDateInput.value || localDateString();
+    const record = ensureRecord(date);
+    const currentPhotos = Array.isArray(record.photos) ? record.photos : [];
+    if (currentPhotos.length + files.length > MAX_PHOTOS_PER_DAY) {
+      setPhotoStatus(`Maksimal ${MAX_PHOTOS_PER_DAY} foto untuk satu tanggal. Hapus foto lama sebelum menambah lagi.`, 'error');
+      return;
+    }
+
+    input.disabled = true;
+    setPhotoStatus('Memproses dan mengompres foto...');
+    let added = 0;
+    const errors = [];
+    try {
+      for (const file of files) {
+        try {
+          currentPhotos.push(await compressPhotoFile(file));
+          added++;
+        } catch (error) {
+          errors.push(error.message || String(error));
+        }
+      }
+      if (added) {
+        record.photos = currentPhotos;
+        renderChecklist();
+        setPhotoStatus(`${added} foto berhasil diproses. Sedang menyimpan ke database...`);
+        const saved = await saveToSupabase();
+        if (saved) setPhotoStatus(`${added} foto berhasil disimpan untuk tanggal ${date}.`);
+        else setPhotoStatus('Foto belum berhasil tersimpan online. Periksa koneksi lalu tekan Simpan Laporan.', 'error');
+      }
+      if (errors.length) setPhotoStatus(errors.join(' '), 'error');
+    } finally {
+      input.disabled = !activeStudentCode || !supabase;
+      renderPhotoUploads(ensureRecord(activityDateInput.value || localDateString()), !!getStudentById(activeStudentCode));
+    }
+  }
+
+  async function removeParentPhoto(index) {
+    if (!supabase || !activeStudentCode) return;
+    const date = activityDateInput.value || localDateString();
+    const record = ensureRecord(date);
+    if (!Array.isArray(record.photos)) return;
+    record.photos.splice(index, 1);
+    if (!record.photos.length) record.photos = [];
+    renderChecklist();
+    const saved = await saveToSupabase();
+    setPhotoStatus(saved ? 'Foto berhasil dihapus dari laporan.' : 'Perubahan foto belum tersimpan. Coba simpan kembali.', saved ? '' : 'error');
+  }
+
+  function createExcelPhotoThumbnail(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 270;
+        canvas.height = 200;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      image.onerror = () => reject(new Error('Salah satu foto tidak bisa disiapkan untuk Excel.'));
+      image.src = dataUrl;
+    });
   }
 
   function updateProgress(completed, total) {
@@ -449,8 +670,13 @@
   function saveLocalDraft() {
     if (!activeStudentCode) return;
     try {
+      const safeRecords = Object.fromEntries(Object.entries(appData.records || {}).map(([date, record]) => {
+        const { photos, ...recordWithoutPhotos } = record || {};
+        return [date, recordWithoutPhotos];
+      }));
       localDrafts[activeStudentCode] = {
         ...appData,
+        records: safeRecords,
         studentName: getStudentById(activeStudentCode)?.name || appData.studentName,
         studentClass: FIXED_CLASS
       };
@@ -519,7 +745,7 @@
       showStatus(`Gagal menyimpan ke Supabase: ${error.message || 'Periksa koneksi dan konfigurasi.'}`, 'error');
       return false;
     } finally {
-      saveButton.disabled = false;
+      saveButton.disabled = !activeStudentCode;
       saveButton.textContent = 'Simpan Laporan';
     }
   }
@@ -642,7 +868,8 @@
     if (!activeStudentCode) return;
     const date = activityDateInput.value;
     if (!confirm(`Kosongkan semua ceklis dan catatan untuk tanggal ${date}?`)) return;
-    appData.records[date] = { checked: [], note: '' };
+    const existingPhotos = ensureRecord(date).photos || [];
+    appData.records[date] = { checked: [], note: '', ...(existingPhotos.length ? { photos: existingPhotos } : {}) };
     renderChecklist();
     queueCloudSave();
   }
@@ -768,7 +995,7 @@
         select.appendChild(option);
       });
     if (previous && students.has(previous)) select.value = previous;
-    renderSelectedStudent();
+    loadSelectedStudentPhotos();
   }
 
   function getSelectedReports() {
@@ -826,201 +1053,353 @@
       return;
     }
     const average = Math.round(rows.reduce((sum, row) => sum + row.percent, 0) / rows.length);
-    const summary = `<div class="report-summary"><strong>${escapeHtml(name)}</strong> · Kelas ${escapeHtml(studentClass)}<br>${rows.length} hari tercatat · Rata-rata pencapaian ${average}%</div>`;
-    const tableRows = rows.map(row => `
+    const totalPhotos = teacherPhotos.length;
+    const summary = `<div class="report-summary"><strong>${escapeHtml(name)}</strong> · Kelas ${escapeHtml(studentClass)}<br>${rows.length} hari tercatat · Rata-rata pencapaian ${average}% · ${totalPhotos} foto bukti</div>`;
+    const tableRows = rows.map(row => {
+      const photos = teacherPhotos.filter(photo => photo.activity_date === row.date);
+      const photoHtml = photos.length
+        ? `<div class="report-photo-gallery">${photos.map(photo => `<img class="report-photo-thumb" src="${escapeHtml(photo.data_url)}" alt="${escapeHtml(photo.file_name || 'Foto kegiatan')}" title="${escapeHtml(photo.file_name || 'Foto kegiatan')}" loading="lazy">`).join('')}</div>`
+        : '<span class="section-description">Belum ada foto</span>';
+      return `
       <tr>
         <td>${escapeHtml(row.date)}</td>
         <td>${row.completed}/${row.total} (${row.percent}%)</td>
         <td>${escapeHtml(row.completedTasks.join(', ') || '-')}</td>
         <td>${escapeHtml(row.note || '-')}</td>
-      </tr>`).join('');
-    area.innerHTML = `${summary}<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Pencapaian</th><th>Kegiatan Selesai</th><th>Catatan Orang Tua</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
+        <td>${photoHtml}</td>
+      </tr>`;
+    }).join('');
+    area.innerHTML = `${summary}<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Pencapaian</th><th>Kegiatan Selesai</th><th>Catatan Orang Tua</th><th>Foto Bukti</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
   }
 
-  function downloadSelectedExcel() {
-    if (!window.XLSX) {
-      showTeacherStatus('Pustaka Excel belum berhasil dimuat. Periksa koneksi internet.', 'error');
+  async function loadSelectedStudentPhotos() {
+    const requestId = ++teacherPhotoRequest;
+    const reports = getSelectedReports();
+    teacherPhotos = [];
+    if (!reports.length) {
+      renderSelectedStudent();
+      return;
+    }
+    if (!supabase) {
+      renderSelectedStudent();
+      return;
+    }
+    renderSelectedStudent(); // bersihkan thumbnail siswa sebelumnya saat pilihan berubah
+    showTeacherStatus('Mengambil laporan dan foto bukti siswa...');
+    try {
+      const reportIds = reports.map(report => report.id).filter(Boolean);
+      if (!reportIds.length) {
+        renderSelectedStudent();
+        return;
+      }
+      const { data, error } = await supabase
+        .from('student_report_photos')
+        .select('id, report_id, activity_date, file_name, mime_type, data_url, width, height, created_at')
+        .in('report_id', reportIds)
+        .order('activity_date', { ascending: true });
+      if (error) throw error;
+      if (requestId !== teacherPhotoRequest) return;
+      teacherPhotos = data || [];
+      renderSelectedStudent();
+      showTeacherStatus(`Laporan berhasil dimuat beserta ${teacherPhotos.length} foto bukti.`);
+    } catch (error) {
+      if (requestId !== teacherPhotoRequest) return;
+      teacherPhotos = [];
+      renderSelectedStudent();
+      showTeacherStatus(`Laporan terbaca, tetapi foto belum bisa dimuat: ${error.message || 'Jalankan SQL pembaruan foto.'}`, 'warning');
+    }
+  }
+
+  async function downloadSelectedExcel() {
+    if (!window.ExcelJS) {
+      showTeacherStatus('Pustaka Excel belum berhasil dimuat. Periksa koneksi internet, lalu muat ulang aplikasi.', 'error');
       return;
     }
     const reports = getSelectedReports();
     if (!reports.length) return;
-
     const dailyRows = collectDailyRows(reports);
-    if (!dailyRows.length) return;
-
-    const name = reports[0].student_name || 'Siswa';
-    const studentClass = reports[0].student_class || '-';
-
-    // Gabungkan seluruh nama kegiatan agar kegiatan yang pernah ditambahkan orang tua
-    // tetap muncul pada lembar monitoring.
-    const allTasks = [];
-    const dailyState = new Map();
-    reports.forEach(report => {
-      const tasks = Array.isArray(report.tasks) ? report.tasks : [];
-      tasks.forEach(task => {
-        if (typeof task === 'string' && task.trim() && !allTasks.includes(task)) {
-          allTasks.push(task);
-        }
-      });
-
-      const records = report.records && typeof report.records === 'object' ? report.records : {};
-      Object.entries(records).forEach(([date, record]) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-        const current = dailyState.get(date);
-        const updatedAt = report.updated_at || '';
-        if (!current || String(updatedAt) >= String(current.updatedAt)) {
-          dailyState.set(date, {
-            checked: new Set(Array.isArray(record.checked) ? record.checked : []),
-            note: typeof record.note === 'string' ? record.note : '',
-            updatedAt
-          });
-        }
-      });
-    });
-
-    if (!allTasks.length) {
-      showTeacherStatus('Daftar kegiatan siswa belum tersedia pada laporan ini.', 'warning');
+    if (!dailyRows.length) {
+      showTeacherStatus('Belum ada catatan harian untuk siswa ini.', 'warning');
       return;
     }
 
-    const recordedDates = [...dailyState.keys()].sort();
-    if (!recordedDates.length) return;
+    const button = $('downloadExcelButton');
+    button.disabled = true;
+    button.textContent = 'Menyiapkan Excel...';
+    try {
+      const name = reports[0].student_name || 'Siswa';
+      const studentClass = reports[0].student_class || FIXED_CLASS;
+      const allTasks = [];
+      const dailyState = new Map();
+      reports.forEach(report => {
+        const tasks = Array.isArray(report.tasks) ? report.tasks : [];
+        tasks.forEach(task => {
+          if (typeof task === 'string' && task.trim() && !allTasks.includes(task)) allTasks.push(task);
+        });
+        const records = report.records && typeof report.records === 'object' ? report.records : {};
+        Object.entries(records).forEach(([date, record]) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+          const updatedAt = report.updated_at || '';
+          const current = dailyState.get(date);
+          if (!current || String(updatedAt) >= String(current.updatedAt)) {
+            dailyState.set(date, {
+              checked: new Set(Array.isArray(record.checked) ? record.checked : []),
+              note: typeof record.note === 'string' ? record.note : '',
+              updatedAt
+            });
+          }
+        });
+      });
+      if (!allTasks.length || !dailyState.size) {
+        showTeacherStatus('Data kegiatan belum cukup untuk dibuat menjadi Excel.', 'warning');
+        return;
+      }
 
-    const addDays = (isoDate, amount) => {
-      const [year, month, day] = isoDate.split('-').map(Number);
-      const date = new Date(Date.UTC(year, month - 1, day + amount));
-      return date.toISOString().slice(0, 10);
-    };
-    const displayDate = isoDate => {
-      const [year, month, day] = isoDate.split('-');
-      return `${day}/${month}/${year}`;
-    };
+      const addDays = (isoDate, amount) => {
+        const [year, month, day] = isoDate.split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day + amount));
+        return date.toISOString().slice(0, 10);
+      };
+      const displayDate = isoDate => {
+        const [year, month, day] = isoDate.split('-');
+        return `${day}/${month}/${year}`;
+      };
+      const recordedDates = [...dailyState.keys()].sort();
+      const firstDate = recordedDates[0];
+      const lastDate = recordedDates[recordedDates.length - 1];
+      const nextDate = addDays(lastDate, 1);
+      const dateColumns = [];
+      let cursor = firstDate;
+      while (cursor <= nextDate && dateColumns.length < 400) {
+        dateColumns.push(cursor);
+        cursor = addDays(cursor, 1);
+      }
+      if (dateColumns[dateColumns.length - 1] !== nextDate) dateColumns.push(nextDate);
 
-    // Buat kolom semua tanggal secara berurutan, lalu tambahkan satu tanggal
-    // setelah tanggal laporan terakhir untuk kegiatan berikutnya.
-    const firstDate = recordedDates[0];
-    const lastDate = recordedDates[recordedDates.length - 1];
-    const nextDate = addDays(lastDate, 1);
-    const dateColumns = [];
-    let cursor = firstDate;
-    while (cursor <= nextDate && dateColumns.length < 400) {
-      dateColumns.push(cursor);
-      cursor = addDays(cursor, 1);
-    }
-    if (dateColumns[dateColumns.length - 1] !== nextDate) {
-      dateColumns.push(nextDate);
-    }
+      const photosByDate = new Map();
+      teacherPhotos.forEach(photo => {
+        const date = String(photo.activity_date || '').slice(0, 10);
+        if (!photosByDate.has(date)) photosByDate.set(date, []);
+        photosByDate.get(date).push(photo);
+      });
 
-    const workbook = XLSX.utils.book_new();
-    const lastColumn = dateColumns.length + 1;
-    const matrixData = [
-      ['LAPORAN MONITORING KEGIATAN LIBURAN SISWA'],
-      [],
-      ['Nama Siswa', name],
-      ['Kelas', studentClass],
-      [],
-      ['No.', 'Kegiatan Siswa', ...dateColumns.map(displayDate)],
-      ...allTasks.map((task, index) => [
-        index + 1,
-        task,
-        ...dateColumns.map(date => {
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Buku Monitoring Liburan Siswa';
+      workbook.subject = `Laporan monitoring ${name} - ${studentClass}`;
+      workbook.created = new Date();
+      workbook.modified = new Date();
+
+      const navy = '1F497D';
+      const blue = 'D9EAF7';
+      const light = 'F4F7FB';
+      const green = 'E2F0D9';
+      const border = { style: 'thin', color: { argb: 'FFD7E0EA' } };
+      const applyHeader = row => {
+        row.height = 28;
+        row.eachCell(cell => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${navy}` } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = { top: border, left: border, bottom: border, right: border };
+        });
+      };
+      const applyTitle = (sheet, lastColumn, title) => {
+        sheet.mergeCells(1, 1, 1, lastColumn);
+        const cell = sheet.getCell(1, 1);
+        cell.value = title;
+        cell.font = { bold: true, size: 16, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${navy}` } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        sheet.getRow(1).height = 32;
+      };
+      const styleDataRows = (sheet, startRow, endRow, startCol, endCol) => {
+        for (let r = startRow; r <= endRow; r++) {
+          const row = sheet.getRow(r);
+          row.eachCell({ includeEmpty: true }, cell => {
+            cell.border = { top: border, left: border, bottom: border, right: border };
+            cell.alignment = { vertical: 'middle', wrapText: true };
+            if (r % 2 === 0) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${light}` } };
+          });
+        }
+      };
+
+      // Sheet 1: matriks ceklis kegiatan per tanggal.
+      const monitoring = workbook.addWorksheet('Monitoring Kegiatan', { views: [{ state: 'frozen', xSplit: 2, ySplit: 6 }] });
+      const monitoringLastColumn = 2 + dateColumns.length;
+      applyTitle(monitoring, monitoringLastColumn, 'LAPORAN MONITORING KEGIATAN LIBURAN SISWA');
+      monitoring.addRow([]);
+      monitoring.addRow(['Nama Siswa', name]);
+      monitoring.addRow(['Kelas', studentClass]);
+      monitoring.addRow([]);
+      const monitorHeader = monitoring.addRow(['No.', 'Kegiatan Siswa', ...dateColumns.map(displayDate)]);
+      applyHeader(monitorHeader);
+      allTasks.forEach((task, index) => {
+        const row = monitoring.addRow([index + 1, task, ...dateColumns.map(date => {
           const day = dailyState.get(date);
           return day && day.checked.has(task) ? '✓' : '';
-        })
-      ])
-    ];
+        })]);
+        row.height = 25;
+        row.eachCell({ includeEmpty: true }, cell => {
+          cell.border = { top: border, left: border, bottom: border, right: border };
+          cell.alignment = { vertical: 'middle', horizontal: cell.col > 2 ? 'center' : 'left', wrapText: true };
+          if (index % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${light}` } };
+          if (cell.value === '✓') {
+            cell.font = { bold: true, color: { argb: 'FF168653' }, size: 13 };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${green}` } };
+          }
+        });
+      });
+      const countRow = ['', 'Jumlah Kegiatan Dilakukan'];
+      const percentRow = ['', 'Pencapaian Harian'];
+      dateColumns.forEach(date => {
+        const day = dailyState.get(date);
+        const done = day ? allTasks.filter(task => day.checked.has(task)).length : 0;
+        countRow.push(day ? done : '');
+        percentRow.push(day ? `${Math.round(done / allTasks.length * 100)}%` : '');
+      });
+      const countExcelRow = monitoring.addRow([]);
+      const countDataRow = monitoring.addRow(countRow);
+      const percentDataRow = monitoring.addRow(percentRow);
+      [countDataRow, percentDataRow].forEach(row => {
+        row.eachCell({ includeEmpty: true }, cell => {
+          cell.font = { bold: true, color: { argb: 'FF284C80' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${blue}` } };
+          cell.border = { top: border, left: border, bottom: border, right: border };
+          cell.alignment = { vertical: 'middle', horizontal: cell.col > 2 ? 'center' : 'left', wrapText: true };
+        });
+      });
+      monitoring.getColumn(1).width = 7;
+      monitoring.getColumn(2).width = 43;
+      dateColumns.forEach((_, index) => { monitoring.getColumn(index + 3).width = 13; });
+      monitoring.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6 + allTasks.length, column: monitoringLastColumn } };
+      monitoring.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 
-    // Tambahkan rekap jumlah ceklis dan persentase di bagian bawah tabel.
-    const countRow = ['', 'Jumlah Kegiatan Dilakukan'];
-    const percentRow = ['', 'Pencapaian Harian'];
-    dateColumns.forEach(date => {
-      const day = dailyState.get(date);
-      const done = day ? allTasks.filter(task => day.checked.has(task)).length : 0;
-      countRow.push(day ? done : '');
-      percentRow.push(day ? `${Math.round(done / allTasks.length * 100)}%` : '');
-    });
-    matrixData.push([], countRow, percentRow);
+      // Sheet 2: rincian per hari, termasuk jumlah foto yang dilampirkan.
+      const notes = workbook.addWorksheet('Catatan Harian', { views: [{ state: 'frozen', ySplit: 3 }] });
+      applyTitle(notes, 7, 'CATATAN HARIAN MONITORING LIBURAN');
+      notes.addRow([]);
+      const notesHeader = notes.addRow(['Tanggal', 'Kegiatan Selesai', 'Total Kegiatan', 'Pencapaian', 'Daftar Kegiatan Selesai', 'Catatan Orang Tua', 'Jumlah Foto']);
+      applyHeader(notesHeader);
+      dailyRows.forEach(row => {
+        const photos = photosByDate.get(row.date) || [];
+        const dataRow = notes.addRow([
+          displayDate(row.date), row.completed, row.total, `${row.percent}%`,
+          row.completedTasks.join('; ') || '-', row.note || '-', photos.length
+        ]);
+        dataRow.height = 42;
+        dataRow.eachCell({ includeEmpty: true }, cell => {
+          cell.border = { top: border, left: border, bottom: border, right: border };
+          cell.alignment = { vertical: 'middle', wrapText: true };
+        });
+      });
+      [15, 17, 16, 14, 55, 45, 13].forEach((width, index) => { notes.getColumn(index + 1).width = width; });
+      notes.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + dailyRows.length, column: 7 } };
+      notes.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 
-    const monitoringSheet = XLSX.utils.aoa_to_sheet(matrixData);
-    monitoringSheet['!cols'] = [
-      { wch: 6 },
-      { wch: 43 },
-      ...dateColumns.map(() => ({ wch: 13 }))
-    ];
-    monitoringSheet['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }
-    ];
-    monitoringSheet['!rows'] = [
-      { hpt: 25 }, {}, { hpt: 20 }, { hpt: 20 }, {}, { hpt: 30 }
-    ];
-    const lastTaskRow = 5 + allTasks.length;
-    monitoringSheet['!autofilter'] = {
-      ref: XLSX.utils.encode_range({
-        s: { r: 5, c: 0 },
-        e: { r: lastTaskRow, c: lastColumn }
-      })
-    };
-    XLSX.utils.book_append_sheet(workbook, monitoringSheet, 'Monitoring Kegiatan');
+      // Sheet 3: tiap foto ditempatkan sejajar dengan tanggal, kegiatan, dan catatan terkait.
+      const photoSheet = workbook.addWorksheet('Bukti Foto', { views: [{ state: 'frozen', ySplit: 3 }] });
+      applyTitle(photoSheet, 4, 'BUKTI FOTO KEGIATAN SISWA');
+      photoSheet.addRow([]);
+      const photoHeader = photoSheet.addRow(['Tanggal', 'Kegiatan Selesai', 'Catatan Orang Tua', 'Foto']);
+      applyHeader(photoHeader);
+      photoSheet.getColumn(1).width = 16;
+      photoSheet.getColumn(2).width = 45;
+      photoSheet.getColumn(3).width = 42;
+      photoSheet.getColumn(4).width = 24;
+      let photoRowNumber = 4;
+      let embeddedPhotoCount = 0;
+      for (const row of dailyRows) {
+        const photos = photosByDate.get(row.date) || [];
+        if (!photos.length) {
+          const blankRow = photoSheet.addRow([displayDate(row.date), row.completedTasks.join('; ') || '-', row.note || '-', 'Tidak ada foto yang diunggah']);
+          blankRow.height = 28;
+          blankRow.eachCell({ includeEmpty: true }, cell => {
+            cell.border = { top: border, left: border, bottom: border, right: border };
+            cell.alignment = { vertical: 'middle', wrapText: true };
+          });
+          photoRowNumber++;
+          continue;
+        }
+        for (const photo of photos) {
+          const currentRow = photoSheet.addRow([displayDate(row.date), row.completedTasks.join('; ') || '-', row.note || '-', photo.file_name || 'Foto kegiatan']);
+          currentRow.height = 100;
+          currentRow.eachCell({ includeEmpty: true }, cell => {
+            cell.border = { top: border, left: border, bottom: border, right: border };
+            cell.alignment = { vertical: 'middle', wrapText: true };
+          });
+          try {
+            const thumbnail = await createExcelPhotoThumbnail(photo.data_url);
+            const imageId = workbook.addImage({ base64: thumbnail, extension: 'jpeg' });
+            photoSheet.addImage(imageId, `D${photoRowNumber}:D${photoRowNumber}`);
+            currentRow.getCell(4).value = '';
+            embeddedPhotoCount++;
+          } catch (imageError) {
+            currentRow.getCell(4).value = `Foto tidak dapat disisipkan: ${photo.file_name || 'foto'}`;
+          }
+          photoRowNumber++;
+        }
+      }
+      photoSheet.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 
-    // Lembar kedua menyimpan rincian tanggal dan catatan orang tua.
-    const notesData = [
-      ['CATATAN HARIAN MONITORING LIBURAN'],
-      [],
-      ['Tanggal', 'Kegiatan Selesai', 'Total Kegiatan', 'Pencapaian', 'Daftar Kegiatan Selesai', 'Catatan Orang Tua'],
-      ...dailyRows.map(row => [
-        displayDate(row.date),
-        row.completed,
-        row.total,
-        `${row.percent}%`,
-        row.completedTasks.join('; ') || '-',
-        row.note || '-'
-      ])
-    ];
-    const notesSheet = XLSX.utils.aoa_to_sheet(notesData);
-    notesSheet['!cols'] = [
-      { wch: 15 }, { wch: 18 }, { wch: 17 }, { wch: 14 }, { wch: 65 }, { wch: 55 }
-    ];
-    notesSheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
-    notesSheet['!autofilter'] = {
-      ref: XLSX.utils.encode_range({
-        s: { r: 2, c: 0 },
-        e: { r: 2 + dailyRows.length, c: 5 }
-      })
-    };
-    XLSX.utils.book_append_sheet(workbook, notesSheet, 'Catatan Harian');
+      // Sheet 4: ringkasan singkat laporan.
+      const totalDone = dailyRows.reduce((sum, row) => sum + row.completed, 0);
+      const average = Math.round(dailyRows.reduce((sum, row) => sum + row.percent, 0) / dailyRows.length);
+      const totalPhotoCount = teacherPhotos.length;
+      const summary = workbook.addWorksheet('Ringkasan');
+      applyTitle(summary, 2, 'RINGKASAN MONITORING LIBURAN SISWA');
+      [
+        ['Nama Siswa', name],
+        ['Kelas', studentClass],
+        ['Jumlah Hari Tercatat', dailyRows.length],
+        ['Jumlah Jenis Kegiatan', allTasks.length],
+        ['Total Kegiatan Selesai', totalDone],
+        ['Rata-rata Pencapaian Harian', `${average}%`],
+        ['Jumlah Foto Bukti', totalPhotoCount],
+        ['Foto Berhasil Ditanam di Excel', embeddedPhotoCount],
+        ['Tanggal Terakhir Tercatat', displayDate(lastDate)],
+        ['Kolom Tanggal Berikutnya', displayDate(nextDate)],
+        [],
+        ['Keterangan', 'Tanda ✓ berarti kegiatan telah dilakukan pada tanggal tersebut. Bukti foto berada pada sheet “Bukti Foto” dan disusun mengikuti tanggal laporan.']
+      ].forEach((data, index) => {
+        const row = summary.addRow(data);
+        row.height = index === 11 ? 44 : 24;
+        row.eachCell({ includeEmpty: true }, cell => {
+          cell.border = { top: border, left: border, bottom: border, right: border };
+          cell.alignment = { vertical: 'middle', wrapText: true };
+          if (cell.col === 1) cell.font = { bold: true, color: { argb: 'FF284C80' } };
+          if (index % 2 === 0) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${light}` } };
+        });
+      });
+      summary.getColumn(1).width = 34;
+      summary.getColumn(2).width = 100;
 
-    // Lembar ringkasan sebagai halaman pembuka.
-    const totalDone = dailyRows.reduce((sum, row) => sum + row.completed, 0);
-    const average = Math.round(dailyRows.reduce((sum, row) => sum + row.percent, 0) / dailyRows.length);
-    const summaryData = [
-      ['RINGKASAN MONITORING LIBURAN SISWA'],
-      [],
-      ['Nama Siswa', name],
-      ['Kelas', studentClass],
-      ['Jumlah Hari Tercatat', dailyRows.length],
-      ['Jumlah Jenis Kegiatan', allTasks.length],
-      ['Total Kegiatan Selesai', totalDone],
-      ['Rata-rata Pencapaian Harian', `${average}%`],
-      ['Tanggal Terakhir Tercatat', displayDate(lastDate)],
-      ['Kolom Tanggal Berikutnya', displayDate(nextDate)],
-      [],
-      ['Keterangan', 'Tanda ✓ berarti kegiatan telah dilakukan pada tanggal tersebut. Kolom tanggal paling kanan disediakan untuk kegiatan selanjutnya.']
-    ];
-    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
-    summarySheet['!cols'] = [{ wch: 31 }, { wch: 90 }];
-    summarySheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
-    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Ringkasan');
-
-    // Urutan tab: lembar monitoring ditampilkan pertama saat file dibuka.
-    workbook.SheetNames = ['Monitoring Kegiatan', 'Catatan Harian', 'Ringkasan'];
-    const safeName = name.replace(/[\\/:*?"<>|]/g, '_').trim().replace(/\s+/g, '_') || 'Siswa';
-    XLSX.writeFile(workbook, `Laporan_Monitoring_${safeName}.xlsx`);
-    showTeacherStatus(`File Excel monitoring untuk ${name} berhasil dibuat.`);
+      // Urutan tab supaya lembar monitoring terbuka pertama.
+      // Sheet dibuat berurutan: Monitoring, Catatan, Bukti Foto, lalu Ringkasan.
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeName = name.replace(/[\\/:*?"<>|]/g, '_').trim().replace(/\s+/g, '_') || 'Siswa';
+      link.href = objectUrl;
+      link.download = `Laporan_Monitoring_${safeName}_${FIXED_CLASS.replace(/\s+/g, '_')}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      showTeacherStatus(`Excel berhasil dibuat: ${embeddedPhotoCount} foto disisipkan pada sheet Bukti Foto.`);
+    } catch (error) {
+      console.error('Gagal membuat Excel:', error);
+      showTeacherStatus(`Excel gagal dibuat: ${error.message || 'Periksa kembali data foto.'}`, 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = '⬇ Download Excel';
+    }
   }
 
   async function teacherLogout() {
     if (supabase) await supabase.auth.signOut();
     teacherReports = [];
+    teacherPhotos = [];
     $('teacherDashboard').classList.add('hidden');
     $('teacherToggleButton').classList.remove('hidden');
     $('teacherLoginPanel').classList.add('hidden');
@@ -1030,7 +1409,7 @@
     showTeacherStatus('');
   }
 
-  // Orang tua memilih satu dari 26 nama terdaftar; kelas selalu VIII B.
+  // Orang tua memilih satu dari 26 nama terdaftar; kelas selalu VII B.
   studentNameInput.addEventListener('change', () => activateStudent(studentNameInput.value));
   [parentNoteInput].forEach(input => input.addEventListener('input', queueCloudSave));
   activityDateInput.addEventListener('change', () => {
@@ -1048,10 +1427,11 @@
   $('teacherToggleButton').addEventListener('click', toggleTeacherLogin);
   $('teacherLoginButton').addEventListener('click', teacherLogin);
   $('teacherPassword').addEventListener('keydown', event => { if (event.key === 'Enter') teacherLogin(); });
-  $('studentFilter').addEventListener('change', renderSelectedStudent);
+  $('studentFilter').addEventListener('change', loadSelectedStudentPhotos);
   $('downloadExcelButton').addEventListener('click', downloadSelectedExcel);
   $('refreshReportsButton').addEventListener('click', loadTeacherReports);
   $('teacherLogoutButton').addEventListener('click', teacherLogout);
+  $('photoInput').addEventListener('change', handlePhotoSelection);
 
   populateParentStudentOptions();
   renderChecklist();
