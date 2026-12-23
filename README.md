@@ -1,29 +1,39 @@
-# Buku Monitoring Liburan Siswa — Kelas VIII B
+# Buku Monitoring Liburan Siswa — Kelas VII B + Foto
 
 ## Isi paket
-- `index.html`: aplikasi orang tua dan panel guru.
-- `supabase_setup.sql`: skrip database Supabase yang sudah disiapkan sebelumnya.
+- `index.html`: aplikasi orang tua dan panel guru terbaru.
+- `supabase_update_vii_b_foto.sql`: migrasi data kelas VIII B ke VII B dan fitur penyimpanan foto privat.
 
-## Perubahan daftar siswa
-- Form orang tua menggunakan pilihan nama (dropdown), bukan kolom ketik bebas.
-- Dropdown berisi 26 nama siswa yang diberikan untuk kelas VIII B.
-- Kelas otomatis terisi `VIII B` dan tidak dapat diubah orang tua.
-- Nomor identitas siswa tidak ditampilkan pada halaman publik karena tidak diperlukan untuk memilih nama.
-- Penyimpanan draft dan kunci sesi orang tua dipisahkan per siswa pada browser/perangkat yang digunakan.
-- Panel guru hanya mengambil laporan dengan kelas `VIII B`.
+## Perubahan
+- Kelas ditetapkan menjadi **VII B**.
+- Daftar pilihan orang tua tetap berisi 26 siswa yang sebelumnya diberikan.
+- Orang tua dapat mengunggah maksimal 3 foto per tanggal kegiatan.
+- Foto otomatis dikompres menjadi JPEG (maksimal sekitar 240 KB per foto) agar ukuran database tetap terkendali.
+- Foto disimpan dalam tabel privat `student_report_photos` di Supabase, bukan sebagai tautan publik.
+- Orang tua dapat melihat kembali foto dari laporan miliknya melalui kunci akses laporan yang tersimpan pada perangkat.
+- Guru hanya dapat membaca foto setelah login dan hanya saat memilih siswa; akses foto dibatasi dengan kebijakan RLS.
+- Panel guru menampilkan thumbnail foto berdasarkan tanggal.
+- Excel menggunakan ExcelJS dan berisi 4 sheet: `Monitoring Kegiatan`, `Catatan Harian`, `Bukti Foto`, dan `Ringkasan`. Foto ditanam langsung pada sheet `Bukti Foto`, bersama tanggal, kegiatan selesai, dan catatan hari yang sama.
 
-## Fitur laporan Excel
-- Sheet `Monitoring Kegiatan`: baris berisi daftar kegiatan siswa, kolom berisi tanggal.
-- Tanda `✓` ditampilkan pada tanggal saat kegiatan dilakukan.
-- Kolom tanggal dibuat berurutan dari tanggal laporan pertama sampai satu hari setelah tanggal terakhir.
-- Sheet `Catatan Harian`: rincian kegiatan selesai dan catatan orang tua.
-- Sheet `Ringkasan`: ringkasan siswa.
+## Cara pembaruan Supabase
+1. Pastikan skrip dasar `supabase_setup_monitoring_liburan.sql` yang lama sudah pernah dijalankan.
+2. Buka Supabase Dashboard → SQL Editor → New Query.
+3. Buka `supabase_update_vii_b_foto.sql`, salin seluruh isinya, tempelkan ke SQL Editor, lalu klik Run.
+4. Skrip ini membuat tabel privat foto, memperbarui fungsi simpan/muat laporan, dan memindahkan data 26 siswa tersebut dari kelas VIII B ke VII B.
+5. Jalankan sekali saja. Jangan hapus tabel `student_reports` atau `teacher_profiles`.
 
-## Menjalankan aplikasi
-1. Pastikan skrip `supabase_setup.sql` sudah pernah dijalankan di Supabase SQL Editor.
-2. `index.html` sudah menggunakan Project URL dan Publishable Key dari project yang Anda tunjukkan. Jangan memasukkan Secret Key atau `service_role` ke file HTML.
-3. Ganti file `index.html` pada proyek Vercel dengan file di paket ini, lalu deploy ulang.
-4. Buka aplikasi dan coba pilih salah satu nama siswa, isi satu kegiatan, lalu tekan `Simpan Laporan`.
-5. Login sebagai guru untuk memeriksa apakah nama siswa muncul pada panel laporan.
+## Cara memperbarui website Vercel
+1. Ganti file `index.html` di proyek Vercel dengan file `index.html` dari paket ini.
+2. Commit perubahan atau upload file, lalu deploy ulang.
+3. Buka website melalui alamat Vercel, pilih salah satu nama siswa, pilih tanggal, centang kegiatan, isi catatan, dan unggah foto.
+4. Tekan `Simpan Laporan` atau tunggu proses simpan otomatis setelah foto diproses.
+5. Login sebagai guru, pilih nama siswa, tunggu foto termuat, lalu unduh Excel.
 
-Catatan: kunci akses laporan orang tua disimpan pada browser/perangkat yang digunakan. Orang tua sebaiknya memakai perangkat dan browser yang sama saat melanjutkan laporan anak yang sama. Pemilihan nama belum menjadi verifikasi identitas orang tua; siapa pun yang memiliki tautan dapat memilih nama dari daftar. Untuk penggunaan dengan data siswa sungguhan, pertimbangkan menambahkan kode akses individual yang dibagikan secara privat kepada masing-masing orang tua.
+## Batas foto
+- Maksimal 3 foto per tanggal untuk satu siswa.
+- File asli maksimal 12 MB per foto; browser akan mengubahnya menjadi JPEG terkompresi maksimal sekitar 240 KB.
+- Foto hanya didukung jika browser bisa membaca format gambar yang dipilih. Bila HEIC/format kamera tertentu tidak terbaca, simpan dahulu sebagai JPG atau PNG.
+- Foto tersimpan di database privat. Jangan ubah tabel foto menjadi public dan jangan masukkan Secret Key / service_role ke HTML.
+
+## Catatan migrasi kelas
+Laporan untuk 26 nama yang tercantum dalam skrip akan diubah dari `VIII B` menjadi `VII B`. Laporan kelas lain tidak disentuh.
