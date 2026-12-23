@@ -151,6 +151,7 @@
 
       <h2 class="section-title">Daftar Kegiatan Liburan</h2>
       <ul class="checklist" id="checklist"></ul>
+      <p class="section-description" id="taskSelectionHint">Daftar kegiatan akan tampil di sini. Pilih nama anak untuk mulai mengisi ceklis.</p>
       <div class="add-task-box">
         <input type="text" id="newTaskInput" placeholder="Tambah kegiatan lain..." maxlength="160" aria-label="Kegiatan baru">
         <button class="btn btn-outline" id="addTaskButton" type="button">+ Tambah Kegiatan</button>
@@ -162,7 +163,7 @@
       <div class="photo-upload-box">
         <label for="photoInput">📷 Upload Foto Anak / Bukti Kegiatan</label>
         <input type="file" id="photoInput" accept="image/*" multiple disabled>
-        <p class="photo-help">Foto mengikuti tanggal kegiatan yang dipilih di atas. Maksimal 3 foto per tanggal. Gambar otomatis diperkecil agar mudah disimpan dan dimasukkan ke laporan Excel.</p>
+        <p class="photo-help">Pilih nama anak terlebih dahulu. Setelah nama dipilih dan koneksi database aktif, tombol pilih foto dapat digunakan. Foto mengikuti tanggal kegiatan di atas; maksimal 3 foto per tanggal.</p>
         <div id="photoPreviewList" class="photo-preview-grid"></div>
         <div id="photoStatus" class="photo-status" role="status" aria-live="polite"></div>
       </div>
@@ -338,7 +339,7 @@
           ...blankData(), ...oldDraft,
           studentName: student.name,
           studentClass: FIXED_CLASS,
-          tasks: Array.isArray(oldDraft.tasks) ? oldDraft.tasks : [...DEFAULT_TASKS],
+          tasks: Array.isArray(oldDraft.tasks) && oldDraft.tasks.length ? oldDraft.tasks : [...DEFAULT_TASKS],
           records: oldDraft.records
         };
       }
@@ -375,7 +376,7 @@
         ...blankData(), ...saved,
         studentName: student.name,
         studentClass: FIXED_CLASS,
-        tasks: saved.tasks,
+        tasks: saved.tasks.length ? saved.tasks : [...DEFAULT_TASKS],
         records: saved.records
       };
     }
@@ -397,18 +398,22 @@
   }
 
   function ensureRecord(date) {
-    if (!appData.records[date] || typeof appData.records[date] !== 'object') {
-      const existingPhotos = ensureRecord(date).photos || [];
-    appData.records[date] = { checked: [], note: '', ...(existingPhotos.length ? { photos: existingPhotos } : {}) };
+    // Jangan memanggil ensureRecord() dari dalam dirinya sendiri.
+    // Versi sebelumnya mengalami rekursi tanpa akhir sehingga JavaScript berhenti,
+    // daftar kegiatan tidak dirender, dan input foto tetap dalam keadaan disabled.
+    if (!appData.records[date] || typeof appData.records[date] !== 'object' || Array.isArray(appData.records[date])) {
+      appData.records[date] = { checked: [], note: '', photos: [] };
     }
-    if (!Array.isArray(appData.records[date].checked)) appData.records[date].checked = [];
-    if (typeof appData.records[date].note !== 'string') appData.records[date].note = '';
-    if (appData.records[date].photos !== undefined && !Array.isArray(appData.records[date].photos)) appData.records[date].photos = [];
-    return appData.records[date];
+    const record = appData.records[date];
+    if (!Array.isArray(record.checked)) record.checked = [];
+    if (typeof record.note !== 'string') record.note = '';
+    if (!Array.isArray(record.photos)) record.photos = [];
+    return record;
   }
 
   function renderChecklist() {
     const selectedStudent = getStudentById(activeStudentCode);
+    if (!Array.isArray(appData.tasks) || appData.tasks.length === 0) appData.tasks = [...DEFAULT_TASKS];
     const date = activityDateInput.value || localDateString();
     const record = ensureRecord(date);
     studentNameInput.value = activeStudentCode || '';
@@ -424,8 +429,11 @@
     $('resetButton').disabled = !parentControlsEnabled;
     saveButton.disabled = !parentControlsEnabled;
     $('photoInput').disabled = !parentControlsEnabled || !supabase;
+    $('photoInput').title = !parentControlsEnabled ? 'Pilih nama anak terlebih dahulu.' : (!supabase ? 'Koneksi Supabase belum aktif.' : 'Pilih foto JPG, PNG, atau WEBP.');
     parentNoteInput.value = record.note || '';
     checklistEl.innerHTML = '';
+    const taskHint = $('taskSelectionHint');
+    if (taskHint) taskHint.classList.toggle('hidden', appData.tasks.length > 0);
     let completedCount = 0;
 
     appData.tasks.forEach((task, index) => {
@@ -471,11 +479,11 @@
     preview.innerHTML = '';
     const photos = Array.isArray(record.photos) ? record.photos : [];
     if (!parentControlsEnabled) {
-      setPhotoStatus('Pilih nama anak terlebih dahulu untuk mengunggah foto.');
+      setPhotoStatus('Pilih nama anak dari daftar di bagian Identitas Siswa. Setelah itu, tombol pilih foto akan aktif.');
       return;
     }
     if (!supabase) {
-      setPhotoStatus('Hubungkan aplikasi ke Supabase sebelum mengunggah foto.', 'error');
+      setPhotoStatus('Koneksi Supabase belum aktif. Foto belum dapat diunggah ke laporan online.', 'error');
     } else {
       setPhotoStatus(photos.length ? `${photos.length}/${MAX_PHOTOS_PER_DAY} foto tersimpan untuk tanggal ini.` : `Belum ada foto untuk tanggal ${activityDateInput.value}.`);
     }
@@ -793,7 +801,7 @@
         appData = {
           studentName: student.name,
           studentClass: FIXED_CLASS,
-          tasks: Array.isArray(data.tasks) ? data.tasks : [...DEFAULT_TASKS],
+          tasks: Array.isArray(data.tasks) && data.tasks.length ? data.tasks : [...DEFAULT_TASKS],
           records: data.records && typeof data.records === 'object' ? data.records : {}
         };
         saveLocalDraft();
